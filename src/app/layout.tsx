@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Jost, Poppins } from "next/font/google";
+import { CartDrawer } from "@/components/cart/cart-drawer";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { FloatingButtons } from "@/components/layout/floating-buttons";
 import { Footer } from "@/components/layout/footer";
-import { Header } from "@/components/layout/header";
+import { SiteHeader } from "@/components/layout/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { env } from "@/lib/env";
 import "./globals.css";
@@ -42,12 +43,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <AnnouncementBar />
-        <Header />
+        <SiteHeader />
         <main id="main-content" className="flex-1">
           {children}
         </main>
         <Footer />
         <FloatingButtons />
+        <CartDrawer />
         <Toaster />
       </body>
     </html>

@@ -1,8 +1,16 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { __resetCartStoreForTests, getItems } from "@/lib/cart/store";
+import { cartUiStore } from "@/lib/cart/ui-store";
 import { products } from "@/lib/catalog/data/products";
 import type { Product } from "@/lib/catalog";
 import { BuyBox } from "./buy-box";
+
+const pushMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock }),
+}));
 
 const SITE_URL = "https://gatistwam.example";
 
@@ -40,7 +48,26 @@ function makeLowStockProduct(): Product {
 describe("BuyBox", () => {
   afterEach(() => {
     document.documentElement.style.removeProperty("--floating-offset");
+    window.localStorage.clear();
+    __resetCartStoreForTests();
+    cartUiStore.close();
+    pushMock.mockClear();
     vi.unstubAllGlobals();
+  });
+
+  it("adds to cart store and opens drawer on Add to cart; navigates on Buy now", () => {
+    const product = products.find((p) => p.id === "prod-01")!;
+    render(<BuyBox product={product} siteUrl={SITE_URL} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Add to cart" }));
+    expect(getItems()).toEqual([
+      { productId: product.id, variantId: product.variants[0].id, quantity: 1 },
+    ]);
+    expect(cartUiStore.getSnapshot()).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Buy now" }));
+    expect(getItems()[0].quantity).toBe(2);
+    expect(pushMock).toHaveBeenCalledWith("/cart");
   });
 
   it("updates price and SKU when selecting another variant", () => {

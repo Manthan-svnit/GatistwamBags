@@ -59,6 +59,7 @@ export interface CatalogRepository {
   getCategories(): Promise<Category[]>;
   getCategoryBySlug(slug: string): Promise<Category | null>;
   getProductBySlug(slug: string): Promise<Product | null>;
+  getProductsByIds(ids: string[]): Promise<Product[]>;
   listProducts(options?: ListProductsOptions): Promise<ListProductsResult>;
   getFilterOptions(scope?: FilterScope): Promise<FilterOptions>;
   getFeaturedProducts(limit?: number): Promise<Product[]>;
@@ -143,6 +144,23 @@ class InMemoryCatalogRepository implements CatalogRepository {
 
   async getProductBySlug(slug: string): Promise<Product | null> {
     return products.find((product) => product.slug === slug) ?? null;
+  }
+
+  async getProductsByIds(ids: string[]): Promise<Product[]> {
+    const byId = new Map(products.map((product) => [product.id, product]));
+    const seen = new Set<string>();
+    const results: Product[] = [];
+
+    for (const id of ids) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const product = byId.get(id);
+      if (product) {
+        results.push(product);
+      }
+    }
+
+    return results;
   }
 
   async listProducts(options: ListProductsOptions = {}): Promise<ListProductsResult> {

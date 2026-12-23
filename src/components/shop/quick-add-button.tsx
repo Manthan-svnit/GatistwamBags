@@ -1,7 +1,7 @@
 "use client";
 
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { addToCart } from "@/components/shop/product-detail/cart-actions";
 import { cn } from "@/lib/utils";
 
 export interface QuickAddButtonProps {
@@ -11,11 +11,8 @@ export interface QuickAddButtonProps {
 }
 
 export function QuickAddButton({ productId, variantId, className }: QuickAddButtonProps) {
-  // TODO(2.6): wire up real cart store with productId and variantId.
   const handleClick = () => {
-    void productId;
-    void variantId;
-    toast.info("Cart arrives in Step 2.6");
+    addToCart({ productId, variantId, quantity: 1 });
   };
 
   return (

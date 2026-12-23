@@ -183,4 +183,9 @@ describe("catalog repository", () => {
     expect(jute.items.some((p) => p.id === "prod-09")).toBe(true);
     expect(jute.items.every((p) => p.material.toLowerCase().includes("jute"))).toBe(true);
   });
+
+  it("returns products by ids preserving order, de-duplicating, and ignoring unknown ids", async () => {
+    const result = await catalog.getProductsByIds(["prod-07", "unknown-id", "prod-01", "prod-07"]);
+    expect(result.map((p) => p.id)).toEqual(["prod-07", "prod-01"]);
+  });
 });

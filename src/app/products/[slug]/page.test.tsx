@@ -1,8 +1,16 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ProductDetailContent } from "@/components/shop/product-detail/product-detail-content";
 import { catalog } from "@/lib/catalog";
 import { generateMetadata, generateStaticParams } from "./page";
+
+vi.mock("next/navigation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/navigation")>();
+  return {
+    ...actual,
+    useRouter: () => ({ push: vi.fn() }),
+  };
+});
 
 describe("products/[slug]/page", () => {
   it("generates static params for every product slug", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { AlertTriangle, CheckCircle2, MessageCircle, XCircle } from "lucide-react";
 import { WishlistButton } from "@/components/shop/wishlist-button";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import {
   type Selection,
 } from "@/lib/catalog/variant-selection";
 import { env } from "@/lib/env";
-import { addToCartStub, buyNowStub } from "./cart-actions";
+import { addToCart, buyNow } from "./cart-actions";
 import { DeliveryChecker } from "./delivery-checker";
 import { OptionPicker } from "./option-picker";
 
@@ -30,6 +31,7 @@ export function BuyBox({
   siteUrl,
   whatsappNumber = env.NEXT_PUBLIC_WHATSAPP_NUMBER,
 }: BuyBoxProps) {
+  const router = useRouter();
   const [selection, setSelection] = React.useState<Selection>(() => getDefaultSelection(product));
   const [fallbackVariantId, setFallbackVariantId] = React.useState<string>(
     () => findVariant(product, getDefaultSelection(product))?.id ?? product.variants[0].id,
@@ -187,7 +189,7 @@ export function BuyBox({
                   size="lg"
                   className="flex-1"
                   onClick={() =>
-                    addToCartStub({
+                    addToCart({
                       productId: product.id,
                       variantId: selectedVariant.id,
                       quantity,
@@ -204,11 +206,14 @@ export function BuyBox({
                 size="lg"
                 className="w-full"
                 onClick={() =>
-                  buyNowStub({
-                    productId: product.id,
-                    variantId: selectedVariant.id,
-                    quantity,
-                  })
+                  buyNow(
+                    {
+                      productId: product.id,
+                      variantId: selectedVariant.id,
+                      quantity,
+                    },
+                    (href) => router.push(href),
+                  )
                 }
               >
                 Buy now
@@ -272,7 +277,7 @@ export function BuyBox({
                 size="default"
                 className="shrink-0 px-6"
                 onClick={() =>
-                  addToCartStub({
+                  addToCart({
                     productId: product.id,
                     variantId: selectedVariant.id,
                     quantity,

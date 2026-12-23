@@ -1,6 +1,5 @@
-"use client";
-
-import { toast } from "sonner";
+import { addItem } from "@/lib/cart/store";
+import { cartUiStore } from "@/lib/cart/ui-store";
 
 export interface CartActionArgs {
   productId: string;
@@ -8,14 +7,12 @@ export interface CartActionArgs {
   quantity: number;
 }
 
-// TODO(2.6): replace stub with real cart store action.
-export function addToCartStub(args: CartActionArgs): void {
-  void args;
-  toast.info("Cart arrives in Step 2.6");
+export function addToCart(args: CartActionArgs): void {
+  addItem(args);
+  cartUiStore.open();
 }
 
-// TODO(2.6): replace stub with real cart store + checkout redirect.
-export function buyNowStub(args: CartActionArgs): void {
-  void args;
-  toast.info("Cart arrives in Step 2.6");
+export function buyNow(args: CartActionArgs, navigate: (href: string) => void): void {
+  addItem(args);
+  navigate("/cart");
 }
