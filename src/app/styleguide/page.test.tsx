@@ -7,16 +7,18 @@ describe("StyleguidePage", () => {
     vi.unstubAllEnvs();
   });
 
-  it("throws Next.js not-found error when NODE_ENV is production", () => {
+  it("throws Next.js not-found error when NODE_ENV is production", async () => {
     vi.stubEnv("NODE_ENV", "production");
 
-    expect(() => StyleguidePage()).toThrow(/NEXT_HTTP_ERROR_FALLBACK|NEXT_NOT_FOUND/);
+    await expect(StyleguidePage()).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK|NEXT_NOT_FOUND/);
   });
 
-  it("renders without throwing when NODE_ENV is development", () => {
+  it("renders without throwing when NODE_ENV is development", async () => {
     vi.stubEnv("NODE_ENV", "development");
 
-    render(<StyleguidePage />);
-    expect(screen.getByRole("heading", { level: 1, name: "Gatistwam Styleguide" })).toBeInTheDocument();
+    render(await StyleguidePage());
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Gatistwam Styleguide" }),
+    ).toBeInTheDocument();
   });
 });

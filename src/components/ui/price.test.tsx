@@ -28,4 +28,10 @@ describe("Price", () => {
     rerender(<Price amountInPaise={129900} showTaxNote />);
     expect(screen.getByText("Inclusive of all taxes")).toBeInTheDocument();
   });
+
+  it("renders optional prefix before selling price", () => {
+    render(<Price amountInPaise={69900} prefix="From" />);
+    expect(screen.getByText("From")).toBeInTheDocument();
+    expect(screen.getByText("₹699")).toBeInTheDocument();
+  });
 });

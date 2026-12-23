@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Heart, MessageCircle, ShoppingBag } from "lucide-react";
+import { Heart, MessageCircle, PackageSearch, ShoppingBag } from "lucide-react";
+import { CategoryBubbleRow } from "@/components/shop/category-bubble";
+import { ProductCard } from "@/components/shop/product-card";
+import { ProductCarousel } from "@/components/shop/product-carousel";
+import { ProductGrid, ProductGridSkeleton } from "@/components/shop/product-grid";
+import { SectionHeader as ShopSectionHeader } from "@/components/shop/section-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { EmptyState } from "@/components/ui/empty-state";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -22,6 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Stars } from "@/components/ui/stars";
 import { Textarea } from "@/components/ui/textarea";
+import { catalog } from "@/lib/catalog";
 import { FeedbackToastDemos } from "./_components/feedback-demos";
 import { OverlayDemos } from "./_components/overlay-demos";
 import { QuantityStepperDemo } from "./_components/quantity-stepper-demo";
@@ -41,7 +48,7 @@ const tocItems = [
   { id: "quantity-stepper", label: "Quantity stepper" },
   { id: "feedback", label: "Feedback" },
   { id: "overlays", label: "Overlays" },
-  { id: "product-card-preview", label: "Product card preview" },
+  { id: "shop-components", label: "Shop components" },
 ] as const;
 
 const swatches = [
@@ -186,37 +193,6 @@ const badgeVariantsList = [
   { variant: "soldOut", label: "Sold out" },
 ] as const;
 
-const mockProducts = [
-  {
-    title: "Handwoven Cotton Canvas Tote Bag — Everyday Raspberry Trim",
-    rating: 4.5,
-    count: 26,
-    price: 129900,
-    mrp: 159900,
-  },
-  {
-    title: "Natural Jute Market Bag with Reinforced Stitched Handles",
-    rating: 4.5,
-    count: 14,
-    price: 89900,
-    mrp: 119900,
-  },
-  {
-    title: "Festive Block-Printed Drawstring Potli Gift Pouch Set of 3",
-    rating: 5,
-    count: 9,
-    price: 69900,
-    mrp: 89900,
-  },
-  {
-    title: "Artisan Eco-Friendly Gift Hamper — Tote, Pouch & Care Card",
-    rating: 4.5,
-    count: 31,
-    price: 219900,
-    mrp: 269900,
-  },
-] as const;
-
 function SectionHeader({ id, title, description }: { id: string; title: string; description: string }) {
   return (
     <div id={id} className="scroll-mt-36 space-y-1">
@@ -226,10 +202,32 @@ function SectionHeader({ id, title, description }: { id: string; title: string; 
   );
 }
 
-export default function StyleguidePage() {
+export default async function StyleguidePage() {
   if (process.env.NODE_ENV !== "development") {
     notFound();
   }
+
+  const [categories, allResult, featured] = await Promise.all([
+    catalog.getCategories(),
+    catalog.listProducts({ pageSize: 20 }),
+    catalog.getFeaturedProducts(8),
+  ]);
+
+  const bySlug = new Map(allResult.items.map((product) => [product.slug, product]));
+  const requiredSlugs = [
+    "everyday-canvas-tote", // 4 images + price range
+    "twin-bottle-jute-carrier", // sold out
+    "coin-and-card-mini-pouch", // single variant + no reviews
+    "gift-favour-drawstring-set", // no reviews + new
+  ];
+  const requiredProducts = requiredSlugs
+    .map((slug) => bySlug.get(slug))
+    .filter((product): product is NonNullable<typeof product> => Boolean(product));
+  const extraProducts = allResult.items.filter(
+    (product) => !requiredSlugs.includes(product.slug),
+  );
+  const gridProducts = [...requiredProducts, ...extraProducts].slice(0, 8);
+  const compactProducts = allResult.items.slice(0, 4);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -700,47 +698,63 @@ export default function StyleguidePage() {
 
         <Separator />
 
-        {/* 10. Product card preview */}
-        <section className="space-y-6">
+        {/* 10. Shop components */}
+        <section className="space-y-10">
           <SectionHeader
-            id="product-card-preview"
-            title="Product card preview"
-            description="Static Phase 2 look-and-feel mock using token classes only (not yet a reusable component)."
+            id="shop-components"
+            title="Shop components"
+            description="Live catalogue-backed components: ProductGrid, compact row, CategoryBubbleRow, ProductCarousel, skeletons, and EmptyState."
           />
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {mockProducts.map((product) => (
-              <article
-                key={product.title}
-                className="flex flex-col overflow-hidden rounded-lg border border-dashed border-card-border bg-card-tint"
-              >
-                <div className="relative aspect-[4/5] w-full bg-muted">
-                  <div className="absolute top-2 left-2 flex flex-col gap-1">
-                    <Badge variant="new">New</Badge>
-                    <Badge variant="handmade">Handmade</Badge>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Add ${product.title} to wishlist`}
-                    className="absolute top-1 right-1 bg-card/80 hover:bg-card"
-                  >
-                    <Heart className="size-4 text-primary" aria-hidden="true" />
-                  </Button>
-                </div>
 
-                <div className="flex flex-1 flex-col gap-2 p-3">
-                  <h3 className="line-clamp-2 text-sm font-medium text-foreground">
-                    {product.title}
-                  </h3>
-                  <Stars rating={product.rating} count={product.count} size="sm" />
-                  <Price amountInPaise={product.price} mrpInPaise={product.mrp} size="sm" />
-                  <Button type="button" variant="buy" className="mt-auto w-full">
-                    Add to cart
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-foreground">
+              ProductGrid (8 products incl. sold-out, single-variant, price-range, and no-review)
+            </h3>
+            <ProductGrid products={gridProducts} aria-label="Sample product grid" />
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-foreground">Compact ProductCard row</h3>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {compactProducts.map((product) => (
+                <ProductCard key={product.id} product={product} variant="compact" />
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-foreground">CategoryBubbleRow</h3>
+            <CategoryBubbleRow categories={categories} />
+          </div>
+
+          <div className="space-y-4">
+            <ShopSectionHeader
+              title="Featured bags"
+              subtitle="Handpicked cotton, canvas, and jute favourites."
+              href="/collections/tote-bags"
+            />
+            <ProductCarousel products={featured} label="Featured bags carousel" />
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-foreground">ProductGridSkeleton (count 4)</h3>
+            <ProductGridSkeleton count={4} />
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold text-foreground">EmptyState</h3>
+            <div className="rounded-lg border border-border bg-card px-4">
+              <EmptyState
+                icon={<PackageSearch className="size-6" />}
+                title="No matching bags found"
+                description="Try clearing a filter or exploring our latest handmade arrivals."
+                action={
+                  <Button asChild variant="outline">
+                    <Link href="/new">Browse new arrivals</Link>
                   </Button>
-                </div>
-              </article>
-            ))}
+                }
+              />
+            </div>
           </div>
         </section>
       </div>

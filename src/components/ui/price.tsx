@@ -12,6 +12,7 @@ export interface PriceProps {
   mrpInPaise?: number | null;
   size?: keyof typeof priceSizeClasses;
   showTaxNote?: boolean;
+  prefix?: string;
   className?: string;
 }
 
@@ -20,6 +21,7 @@ export function Price({
   mrpInPaise,
   size = "md",
   showTaxNote = false,
+  prefix,
   className,
 }: PriceProps) {
   const discount = discountPercent(amountInPaise, mrpInPaise);
@@ -28,6 +30,9 @@ export function Price({
     <div className={cn("inline-flex flex-col gap-0.5", className)}>
       <div className="flex flex-wrap items-baseline gap-2">
         <span className={cn("font-bold text-foreground", priceSizeClasses[size])}>
+          {prefix && (
+            <span className="mr-1 text-xs font-normal text-muted-foreground">{prefix}</span>
+          )}
           {formatINR(amountInPaise)}
         </span>
         {discount > 0 && mrpInPaise != null && (
