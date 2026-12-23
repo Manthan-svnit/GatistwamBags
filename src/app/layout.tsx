@@ -1,5 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Jost, Poppins } from "next/font/google";
+import { AnnouncementBar } from "@/components/layout/announcement-bar";
+import { FloatingButtons } from "@/components/layout/floating-buttons";
+import { Footer } from "@/components/layout/footer";
+import { Header } from "@/components/layout/header";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -26,11 +31,23 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${poppins.variable} ${jost.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${poppins.variable} ${jost.variable} h-full antialiased`}>
+      <body className="flex min-h-dvh flex-col">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-none"
+        >
+          Skip to content
+        </a>
+        <AnnouncementBar />
+        <Header />
+        <main id="main-content" className="flex-1">
+          {children}
+        </main>
+        <Footer />
+        <FloatingButtons />
+        <Toaster />
+      </body>
     </html>
   );
 }

@@ -1,0 +1,22 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { siteConfig } from "@/config/site";
+import { FloatingButtons } from "./floating-buttons";
+
+describe("FloatingButtons", () => {
+  it("omits WhatsApp link when no number is provided", () => {
+    render(<FloatingButtons whatsappNumber={undefined} />);
+    expect(screen.queryByRole("link", { name: "Chat on WhatsApp" })).not.toBeInTheDocument();
+  });
+
+  it("renders WhatsApp link with encoded message when a number is provided", () => {
+    render(<FloatingButtons whatsappNumber="919876543210" />);
+    const link = screen.getByRole("link", { name: "Chat on WhatsApp" });
+    expect(link).toHaveAttribute(
+      "href",
+      `https://wa.me/919876543210?text=${encodeURIComponent(siteConfig.whatsappMessage)}`,
+    );
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  });
+});

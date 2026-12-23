@@ -26,4 +26,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - **Secrets:** Never read, print, or commit secrets or `.env` files.
 - **Workflow:** Before finishing any task, run `pnpm lint` and `pnpm exec tsc --noEmit`. Never run `git push` or `pnpm build` (the developer does both). Do not run destructive commands (`rm -rf`, `git reset --hard`, force flags) without asking.
 - **Reporting:** Finish each task with files changed, versions installed, warnings, lint/typecheck results, and any decision made on the developer's behalf.
+- **shadcn:** After every `shadcn add`, change any `from "cn"` imports to `@/lib/utils`, then run `pnpm remove cn` if that package was re-added. Do not add `next-themes` (the site is light-only).
 
