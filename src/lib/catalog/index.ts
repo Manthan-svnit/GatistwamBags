@@ -1,11 +1,27 @@
-export { catalog } from "./repository";
+export { catalog, getMaterialGroup } from "./repository";
 export type {
   CatalogRepository,
+  FilterOptions,
+  FilterScope,
   ListProductsOptions,
   ListProductsResult,
+  MaterialGroup,
   ProductSort,
   Testimonial,
 } from "./repository";
+export {
+  buildListingHref,
+  countActiveFilters,
+  parseListingParams,
+  SORT_VALUES,
+  sortSchema,
+} from "./search-params";
+export type {
+  ListingState,
+  ListingStateKey,
+  ParsedListingParams,
+  RawSearchParams,
+} from "./search-params";
 export {
   getDiscountPercentForProduct,
   getDisplayPrice,

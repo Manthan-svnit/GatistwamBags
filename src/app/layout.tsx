@@ -5,6 +5,7 @@ import { FloatingButtons } from "@/components/layout/floating-buttons";
 import { Footer } from "@/components/layout/footer";
 import { Header } from "@/components/layout/header";
 import { Toaster } from "@/components/ui/sonner";
+import { env } from "@/lib/env";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -21,6 +22,7 @@ const jost = Jost({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
   title: "Gatistwam",
   description: "Handmade eco-friendly bags",
 };

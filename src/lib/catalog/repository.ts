@@ -32,11 +32,35 @@ export type Testimonial = Review & {
   productSlug: string;
 };
 
+export type MaterialGroup = "Cotton" | "Canvas" | "Jute" | "Other";
+
+export interface FilterScope {
+  categorySlug?: string;
+  query?: string;
+  isNew?: boolean;
+}
+
+export interface FilterOptions {
+  materials: { value: MaterialGroup; count: number }[];
+  minPaise: number;
+  maxPaise: number;
+  total: number;
+}
+
+export function getMaterialGroup(material: string): MaterialGroup {
+  const lower = material.toLowerCase();
+  if (lower.includes("cotton")) return "Cotton";
+  if (lower.includes("canvas")) return "Canvas";
+  if (lower.includes("jute")) return "Jute";
+  return "Other";
+}
+
 export interface CatalogRepository {
   getCategories(): Promise<Category[]>;
   getCategoryBySlug(slug: string): Promise<Category | null>;
   getProductBySlug(slug: string): Promise<Product | null>;
   listProducts(options?: ListProductsOptions): Promise<ListProductsResult>;
+  getFilterOptions(scope?: FilterScope): Promise<FilterOptions>;
   getFeaturedProducts(limit?: number): Promise<Product[]>;
   getNewProducts(limit?: number): Promise<Product[]>;
   getBestSellers(limit?: number): Promise<Product[]>;
@@ -85,6 +109,29 @@ function sortProducts(items: Product[], sort: ProductSort): Product[] {
   }
 }
 
+function matchesScope(product: Product, scope: FilterScope): boolean {
+  if (scope.categorySlug && product.categorySlug !== scope.categorySlug) return false;
+  if (scope.isNew !== undefined && product.isNew !== scope.isNew) return false;
+
+  const normalizedQuery = scope.query?.trim().toLowerCase();
+  if (normalizedQuery) {
+    const haystack = [
+      product.name,
+      product.shortDescription,
+      product.description,
+      product.material,
+      product.categorySlug,
+      ...product.badges,
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    if (!haystack.includes(normalizedQuery)) return false;
+  }
+
+  return true;
+}
+
 class InMemoryCatalogRepository implements CatalogRepository {
   async getCategories(): Promise<Category[]> {
     return [...categories].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -112,36 +159,22 @@ class InMemoryCatalogRepository implements CatalogRepository {
       pageSize = 12,
     } = options;
 
-    const normalizedQuery = query?.trim().toLowerCase();
     const normalizedMaterial = material?.trim().toLowerCase();
 
     const filtered = products.filter((product) => {
-      if (categorySlug && product.categorySlug !== categorySlug) return false;
-      if (isNew !== undefined && product.isNew !== isNew) return false;
+      if (!matchesScope(product, { categorySlug, query, isNew })) return false;
       if (inStockOnly && !isProductInStock(product)) return false;
 
-      if (normalizedMaterial && !product.material.toLowerCase().includes(normalizedMaterial)) {
+      if (
+        normalizedMaterial &&
+        getMaterialGroup(product.material).toLowerCase() !== normalizedMaterial
+      ) {
         return false;
       }
 
       const lowestPrice = getLowestPrice(product);
       if (minPaise !== undefined && lowestPrice < minPaise) return false;
       if (maxPaise !== undefined && lowestPrice > maxPaise) return false;
-
-      if (normalizedQuery) {
-        const haystack = [
-          product.name,
-          product.shortDescription,
-          product.description,
-          product.material,
-          product.categorySlug,
-          ...product.badges,
-        ]
-          .join(" ")
-          .toLowerCase();
-
-        if (!haystack.includes(normalizedQuery)) return false;
-      }
 
       return true;
     });
@@ -159,6 +192,40 @@ class InMemoryCatalogRepository implements CatalogRepository {
       page: safePage,
       pageSize: safePageSize,
       totalPages,
+    };
+  }
+
+  async getFilterOptions(scope: FilterScope = {}): Promise<FilterOptions> {
+    const scoped = products.filter((product) => matchesScope(product, scope));
+    if (scoped.length === 0) {
+      return { materials: [], minPaise: 0, maxPaise: 0, total: 0 };
+    }
+
+    const materialCounts = new Map<MaterialGroup, number>();
+    let minPaise = Number.POSITIVE_INFINITY;
+    let maxPaise = 0;
+
+    for (const product of scoped) {
+      const group = getMaterialGroup(product.material);
+      materialCounts.set(group, (materialCounts.get(group) ?? 0) + 1);
+
+      const lowest = getLowestPrice(product);
+      if (lowest < minPaise) minPaise = lowest;
+      if (lowest > maxPaise) maxPaise = lowest;
+    }
+
+    const materials = Array.from(materialCounts.entries())
+      .map(([value, count]) => ({ value, count }))
+      .sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count;
+        return a.value.localeCompare(b.value);
+      });
+
+    return {
+      materials,
+      minPaise: Number.isFinite(minPaise) ? minPaise : 0,
+      maxPaise,
+      total: scoped.length,
     };
   }
 

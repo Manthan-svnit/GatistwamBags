@@ -156,4 +156,31 @@ describe("catalog repository", () => {
     const limited = await catalog.getTestimonials(2);
     expect(limited).toHaveLength(2);
   });
+
+  it("computes scoped filter options accurately", async () => {
+    const allOptions = await catalog.getFilterOptions({});
+    expect(allOptions.total).toBe(18);
+    expect(allOptions.materials.reduce((sum, m) => sum + m.count, 0)).toBe(18);
+    expect(allOptions.minPaise).toBeLessThanOrEqual(allOptions.maxPaise);
+
+    const juteScope = await catalog.getFilterOptions({ categorySlug: "jute-bags" });
+    expect(juteScope.total).toBe(3);
+    expect(juteScope.materials.reduce((sum, m) => sum + m.count, 0)).toBe(3);
+
+    const newScope = await catalog.getFilterOptions({ isNew: true });
+    expect(newScope.total).toBe(6);
+    expect(newScope.materials.reduce((sum, m) => sum + m.count, 0)).toBe(6);
+
+    const queryScope = await catalog.getFilterOptions({ query: "EVERYDAY" });
+    expect(queryScope.total).toBeGreaterThan(0);
+
+    const emptyScope = await catalog.getFilterOptions({ query: "zzxxyyqqnonexistent" });
+    expect(emptyScope).toEqual({ materials: [], minPaise: 0, maxPaise: 0, total: 0 });
+  });
+
+  it("filters listProducts by derived material group case-insensitively", async () => {
+    const jute = await catalog.listProducts({ material: "jute", pageSize: 20 });
+    expect(jute.items.some((p) => p.id === "prod-09")).toBe(true);
+    expect(jute.items.every((p) => p.material.toLowerCase().includes("jute"))).toBe(true);
+  });
 });

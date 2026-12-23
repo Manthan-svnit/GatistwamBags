@@ -58,7 +58,8 @@ export const heroSlides: HeroSlide[] = [
     text: "Thoughtfully stitched cotton, canvas, and jute bags built for everyday carry.",
     ctaLabel: "Shop all bags",
     ctaHref: "/collections/tote-bags",
-    desktopImage: "/placeholders/hero-placeholder.svg",
+    // Temporary preview image — replace with final asset or revert to hero-placeholder.svg.
+    desktopImage: "/placeholders/hero-banner-temp.jpg",
     mobileImage: "/placeholders/hero-mobile-placeholder.svg",
     imageAlt: "Illustration of Gatistwam handmade cotton and canvas bags",
   },
