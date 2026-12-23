@@ -39,6 +39,13 @@ describe("ProductCard", () => {
     expect(container.querySelector(".h-5[aria-hidden='true']")).toBeInTheDocument();
   });
 
+  it("renders handmade badge as a solid bg-card chip over the image", () => {
+    const handmadeProduct = products.find((p) => p.id === "prod-03")!;
+    render(<ProductCard product={handmadeProduct} />);
+    const badge = screen.getByText("Handmade");
+    expect(badge.className).toContain("bg-card");
+  });
+
   it("omits action button and stars in compact variant", () => {
     render(<ProductCard product={rangedProduct} variant="compact" />);
 

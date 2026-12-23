@@ -22,5 +22,8 @@ describe("ListingToolbar", () => {
 
     expect(screen.getByText("Showing 1-12 of 18 products")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Filters/ })).toHaveTextContent("2");
+
+    const selects = screen.getAllByLabelText("Sort by");
+    expect(selects.some((el) => el.className.includes("lg:h-10"))).toBe(true);
   });
 });

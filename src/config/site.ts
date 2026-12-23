@@ -22,6 +22,15 @@ export const siteConfig = {
   gstin: "TODO(client): GSTIN",
   address: "TODO(client): address",
   email: "TODO(client): email",
+  phone: "TODO(client): phone number",
+  supportHours: "TODO(client): days and hours",
+  grievanceOfficer: {
+    name: "TODO(client): name",
+    email: "TODO(client): email",
+    phone: "TODO(client): phone",
+    hours: "TODO(client): hours",
+  },
+  policiesLastUpdated: "TODO(client): date",
   whatsappMessage: "Hi Gatistwam! I have a question about a product.",
 } as const;
 
@@ -41,8 +50,8 @@ export const navItems: NavItem[] = [
     href: "/collections/jute-bags",
     // TODO(client): confirm Jute Bags subcategories
     children: [
-      { label: "Daily Jute Totes", href: "/collections/jute-bags/daily-totes" },
-      { label: "Lunch & Bottle Bags", href: "/collections/jute-bags/lunch-bottle" },
+      { label: "Market Jute Totes", href: "/collections/jute-bags?q=market" },
+      { label: "Lunch & Bottle Bags", href: "/collections/jute-bags?q=lunch" },
     ],
   },
   { label: "Gift Hampers", href: "/collections/hampers" },

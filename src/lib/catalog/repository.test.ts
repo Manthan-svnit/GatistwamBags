@@ -188,4 +188,29 @@ describe("catalog repository", () => {
     const result = await catalog.getProductsByIds(["prod-07", "unknown-id", "prod-01", "prod-07"]);
     expect(result.map((p) => p.id)).toEqual(["prod-07", "prod-01"]);
   });
+
+  it("returns recent reviews newest first with product metadata and accurate review stats", async () => {
+    const recent = await catalog.getRecentReviews(5);
+    expect(recent).toHaveLength(5);
+    for (const item of recent) {
+      expect(item.productName.length).toBeGreaterThan(0);
+      expect(item.productSlug.length).toBeGreaterThan(0);
+    }
+    for (let i = 1; i < recent.length; i += 1) {
+      const prev = recent[i - 1];
+      const curr = recent[i];
+      if (prev.createdAt !== curr.createdAt) {
+        expect(prev.createdAt.localeCompare(curr.createdAt)).toBeGreaterThan(0);
+      } else {
+        expect(prev.id.localeCompare(curr.id)).toBeLessThan(0);
+      }
+    }
+
+    const all = await catalog.getRecentReviews(100);
+    const stats = await catalog.getReviewStats();
+    expect(stats.count).toBe(all.length);
+    const expectedAvg =
+      Math.round((all.reduce((sum, r) => sum + r.rating, 0) / all.length) * 10) / 10;
+    expect(stats.average).toBe(expectedAvg);
+  });
 });

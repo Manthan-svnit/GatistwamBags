@@ -262,7 +262,7 @@ export function FilterPanel({
                 id={`${idPrefix}-min`}
                 type="text"
                 inputMode="numeric"
-                placeholder="0"
+                placeholder="Min"
                 value={draftMin}
                 onChange={(event) => setDraftMin(event.target.value.replace(/[^\d]/g, ""))}
                 onBlur={() => autoApply && applyDraft()}
@@ -281,7 +281,7 @@ export function FilterPanel({
                 id={`${idPrefix}-max`}
                 type="text"
                 inputMode="numeric"
-                placeholder="1500"
+                placeholder="Max"
                 value={draftMax}
                 onChange={(event) => setDraftMax(event.target.value.replace(/[^\d]/g, ""))}
                 onBlur={() => autoApply && applyDraft()}

@@ -25,6 +25,12 @@ export interface ProductCardProps {
 
 const IMAGE_SIZES = "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw";
 
+const overlayBadgeClasses: Record<string, string> = {
+  handmade: "bg-card text-brand shadow-sm ring-1 ring-card-border",
+  eco: "bg-card text-success shadow-sm ring-1 ring-card-border",
+  lowStock: "bg-card text-foreground shadow-sm ring-1 ring-card-border",
+};
+
 export function ProductCard({
   product,
   variant = "standard",
@@ -79,7 +85,7 @@ export function ProductCard({
         {badges.length > 0 && (
           <div className="pointer-events-none absolute top-2 left-2 z-10 flex flex-col items-start gap-1">
             {badges.map((kind) => (
-              <Badge key={kind} variant={kind}>
+              <Badge key={kind} variant={kind} className={overlayBadgeClasses[kind]}>
                 {getBadgeLabel(kind, product)}
               </Badge>
             ))}
@@ -119,13 +125,17 @@ export function ProductCard({
         {!isCompact && (
           <div className="relative z-10 mt-auto pt-1">
             {!inStock ? (
-              <Button type="button" variant="outline" disabled className="w-full">
+              <Button type="button" variant="outline" disabled className="w-full lg:h-10 lg:text-sm">
                 Sold out
               </Button>
             ) : singleVariant ? (
-              <QuickAddButton productId={product.id} variantId={product.variants[0].id} />
+              <QuickAddButton
+                productId={product.id}
+                variantId={product.variants[0].id}
+                className="lg:h-10 lg:text-sm"
+              />
             ) : (
-              <Button asChild variant="outline" className="w-full">
+              <Button asChild variant="outline" className="w-full lg:h-10 lg:text-sm">
                 <Link href={`/products/${product.slug}`}>View options</Link>
               </Button>
             )}

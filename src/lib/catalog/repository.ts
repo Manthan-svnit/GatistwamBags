@@ -67,6 +67,8 @@ export interface CatalogRepository {
   getBestSellers(limit?: number): Promise<Product[]>;
   getRelatedProducts(productId: string, limit?: number): Promise<Product[]>;
   getReviewsForProduct(productId: string): Promise<Review[]>;
+  getRecentReviews(limit?: number): Promise<Testimonial[]>;
+  getReviewStats(): Promise<{ average: number; count: number }>;
   getTestimonials(limit?: number): Promise<Testimonial[]>;
   getAllProductSlugs(): Promise<string[]>;
   getAllCategorySlugs(): Promise<string[]>;
@@ -280,6 +282,41 @@ class InMemoryCatalogRepository implements CatalogRepository {
     return reviews
       .filter((review) => review.productId === productId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async getRecentReviews(limit = 24): Promise<Testimonial[]> {
+    const safeLimit = Math.max(0, limit);
+    if (safeLimit === 0) return [];
+
+    const productsById = new Map(products.map((product) => [product.id, product]));
+    return reviews
+      .filter((review) => productsById.has(review.productId))
+      .sort((a, b) => {
+        const dateDiff = b.createdAt.localeCompare(a.createdAt);
+        if (dateDiff !== 0) return dateDiff;
+        return a.id.localeCompare(b.id);
+      })
+      .slice(0, safeLimit)
+      .map((review) => {
+        const product = productsById.get(review.productId)!;
+        return {
+          ...review,
+          productName: product.name,
+          productSlug: product.slug,
+        };
+      });
+  }
+
+  async getReviewStats(): Promise<{ average: number; count: number }> {
+    const count = reviews.length;
+    if (count === 0) {
+      return { average: 0, count: 0 };
+    }
+    const sum = reviews.reduce((total, review) => total + review.rating, 0);
+    return {
+      average: Math.round((sum / count) * 10) / 10,
+      count,
+    };
   }
 
   async getTestimonials(limit = 3): Promise<Testimonial[]> {

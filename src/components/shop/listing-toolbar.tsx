@@ -146,7 +146,7 @@ export function ListingToolbar({
             id={desktopSortId}
             value={state.sort}
             onChange={handleSortChange}
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-11 rounded-md border border-input bg-background px-3 py-0 text-base text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring lg:h-10 lg:text-sm"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
