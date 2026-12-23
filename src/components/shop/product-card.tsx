@@ -101,15 +101,19 @@ export function ProductCard({
           </Link>
         </h3>
 
-        {!isCompact && product.rating.count > 0 && (
-          <Stars rating={product.rating.average} count={product.rating.count} size="sm" />
-        )}
+        {!isCompact &&
+          (product.rating.count > 0 ? (
+            <Stars rating={product.rating.average} count={product.rating.count} size="sm" />
+          ) : (
+            <div className="h-5" aria-hidden="true" />
+          ))}
 
         <Price
           amountInPaise={displayPrice.pricePaise}
           mrpInPaise={displayPrice.mrpPaise}
           prefix={priceRange.hasRange ? "From" : undefined}
           size={isCompact ? "sm" : "md"}
+          showDiscountPill={false}
         />
 
         {!isCompact && (

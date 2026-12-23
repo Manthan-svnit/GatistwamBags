@@ -28,6 +28,8 @@ export interface ListingToolbarProps {
   state: ListingState;
   options: FilterOptions;
   total: number;
+  from?: number;
+  to?: number;
   activeFilterCount: number;
   defaultSort?: ProductSort;
   pageSize?: number;
@@ -47,6 +49,8 @@ export function ListingToolbar({
   state,
   options,
   total,
+  from,
+  to,
   activeFilterCount,
   defaultSort = "featured",
   pageSize = 12,
@@ -54,16 +58,16 @@ export function ListingToolbar({
 }: ListingToolbarProps) {
   const router = useRouter();
   const [filtersOpen, setFiltersOpen] = React.useState(false);
-  const sortSelectId = React.useId();
+  const desktopSortId = React.useId();
+  const mobileSortId = React.useId();
 
-  const start = total === 0 ? 0 : (state.page - 1) * pageSize + 1;
-  const end = Math.min(total, state.page * pageSize);
+  const resolvedFrom = from ?? (total === 0 ? 0 : (state.page - 1) * pageSize + 1);
+  const resolvedTo = to ?? Math.min(total, state.page * pageSize);
+
   const resultText =
     total === 0
-      ? "0 products"
-      : total <= pageSize
-        ? `${total} ${total === 1 ? "product" : "products"}`
-        : `Showing ${start} to ${end} of ${total}`;
+      ? "Showing 0 products"
+      : `Showing ${resolvedFrom}-${resolvedTo} of ${total} ${total === 1 ? "product" : "products"}`;
 
   const handleSortChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const nextSort = event.target.value as ProductSort;
@@ -76,17 +80,13 @@ export function ListingToolbar({
   };
 
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-3 border-y border-border py-3",
-        className,
-      )}
-    >
-      <div className="flex items-center gap-3">
-        <div className="lg:hidden">
+    <div className={cn(className)}>
+      {/* Mobile sticky toolbar */}
+      <div className="sticky top-16 z-20 -mx-4 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:hidden">
+        <div className="grid grid-cols-2 gap-2">
           <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
             <SheetTrigger asChild>
-              <Button type="button" variant="outline" className="gap-2">
+              <Button type="button" variant="outline" className="h-11 w-full gap-2">
                 <SlidersHorizontal className="size-4" aria-hidden="true" />
                 <span>Filters</span>
                 {activeFilterCount > 0 && <Badge variant="new">{activeFilterCount}</Badge>}
@@ -111,29 +111,50 @@ export function ListingToolbar({
               </div>
             </SheetContent>
           </Sheet>
-        </div>
 
-        <p aria-live="polite" className="text-sm font-medium text-muted-foreground">
-          {resultText}
-        </p>
+          <div className="relative">
+            <Label htmlFor={mobileSortId} className="sr-only">
+              Sort by
+            </Label>
+            <select
+              id={mobileSortId}
+              value={state.sort}
+              onChange={handleSortChange}
+              className="h-11 w-full rounded-md border border-input bg-background px-3 text-base text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
-        <Label htmlFor={sortSelectId} className="shrink-0 whitespace-nowrap">
-          Sort by
-        </Label>
-        <select
-          id={sortSelectId}
-          value={state.sort}
-          onChange={handleSortChange}
-          className="h-11 rounded-md border border-input bg-background px-3 py-2 text-base text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+      {/* Desktop slim toolbar */}
+      <div className="hidden items-center justify-between gap-4 border-b border-border pb-3 lg:flex">
+        <p aria-live="polite" className="text-sm text-muted-foreground">
+          {resultText}
+        </p>
+
+        <div className="flex items-center gap-2">
+          <Label htmlFor={desktopSortId} className="shrink-0 text-sm whitespace-nowrap">
+            Sort by
+          </Label>
+          <select
+            id={desktopSortId}
+            value={state.sort}
+            onChange={handleSortChange}
+            className="h-10 rounded-md border border-input bg-background px-3 text-sm text-foreground transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
     </div>
   );

@@ -34,4 +34,10 @@ describe("Price", () => {
     expect(screen.getByText("From")).toBeInTheDocument();
     expect(screen.getByText("₹699")).toBeInTheDocument();
   });
+
+  it("hides discount pill when showDiscountPill is false", () => {
+    render(<Price amountInPaise={129900} mrpInPaise={199900} showDiscountPill={false} />);
+    expect(screen.getByText("₹1,999")).toHaveClass("line-through");
+    expect(screen.queryByText("-35%")).not.toBeInTheDocument();
+  });
 });

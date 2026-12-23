@@ -12,6 +12,7 @@ export interface PriceProps {
   mrpInPaise?: number | null;
   size?: keyof typeof priceSizeClasses;
   showTaxNote?: boolean;
+  showDiscountPill?: boolean;
   prefix?: string;
   className?: string;
 }
@@ -21,6 +22,7 @@ export function Price({
   mrpInPaise,
   size = "md",
   showTaxNote = false,
+  showDiscountPill = true,
   prefix,
   className,
 }: PriceProps) {
@@ -41,9 +43,11 @@ export function Price({
               <span className="sr-only">Original price </span>
               {formatINR(mrpInPaise)}
             </span>
-            <span className="rounded-sm bg-destructive px-1.5 py-0.5 text-xs font-semibold text-white">
-              -{discount}%
-            </span>
+            {showDiscountPill && (
+              <span className="rounded-sm bg-destructive px-1.5 py-0.5 text-xs font-semibold text-white">
+                -{discount}%
+              </span>
+            )}
           </>
         )}
       </div>

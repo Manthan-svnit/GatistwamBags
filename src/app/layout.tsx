@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { Jost, Poppins } from "next/font/google";
 import { CartDrawer } from "@/components/cart/cart-drawer";
@@ -49,7 +50,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <Footer />
         <FloatingButtons />
-        <CartDrawer />
+        <Suspense fallback={null}>
+          <CartDrawer />
+        </Suspense>
         <Toaster />
       </body>
     </html>

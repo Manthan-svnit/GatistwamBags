@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { CatalogListing } from "@/components/shop/catalog-listing";
 import { CategoryBubbleRow } from "@/components/shop/category-bubble";
+import { CollectionHero } from "@/components/shop/collection-hero";
 import { ListingSkeleton } from "@/components/shop/listing-skeleton";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { ListingContainer } from "@/components/layout/listing-container";
 import { catalog, parseListingParams, type RawSearchParams } from "@/lib/catalog";
 
 export const metadata: Metadata = {
@@ -19,17 +20,17 @@ async function SearchContent({ searchParams }: { searchParams: Promise<RawSearch
   if (!q) {
     const categories = await catalog.getCategories();
     return (
-      <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
-        <div className="space-y-3">
-          <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Search" }]} />
-          <h1 className="font-heading text-3xl font-bold tracking-tight text-primary sm:text-4xl">
-            Search
-          </h1>
-          <p className="max-w-2xl text-base text-muted-foreground">
-            Type what you are looking for in the search box in the header.
-          </p>
-        </div>
-        <CategoryBubbleRow categories={categories} />
+      <div>
+        <CollectionHero
+          title="Search"
+          description="Type what you are looking for in the search box in the header."
+          breadcrumbs={[{ label: "Home", href: "/" }, { label: "Search" }]}
+          categories={categories}
+          currentKey={null}
+        />
+        <ListingContainer className="py-8">
+          <CategoryBubbleRow categories={categories} />
+        </ListingContainer>
       </div>
     );
   }
@@ -42,6 +43,7 @@ async function SearchContent({ searchParams }: { searchParams: Promise<RawSearch
       scope={{ query: q }}
       searchParams={Promise.resolve(raw)}
       defaultSort="featured"
+      currentKey={null}
       emptyTitle={`No results for “${q}”`}
       emptyDescription="Check the spelling or browse a category."
     />

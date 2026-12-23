@@ -61,6 +61,7 @@ async function CollectionContent({ params, searchParams }: CollectionPageProps) 
         scope={{}}
         searchParams={searchParams}
         defaultSort="featured"
+        currentKey="all"
       />
     );
   }
@@ -79,6 +80,8 @@ async function CollectionContent({ params, searchParams }: CollectionPageProps) 
       scope={{ categorySlug: category.slug }}
       searchParams={searchParams}
       defaultSort="featured"
+      heroImage={{ src: category.image, alt: category.name }}
+      currentKey={category.slug}
     />
   );
 }

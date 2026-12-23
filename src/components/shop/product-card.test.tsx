@@ -31,11 +31,12 @@ describe("ProductCard", () => {
     expect(button).toBeDisabled();
   });
 
-  it("shows Add to cart for single-variant in-stock product and hides stars when no reviews", () => {
-    render(<ProductCard product={singleVariantNoReviews} />);
+  it("shows Add to cart for single-variant in-stock product and hides stars with spacer when no reviews", () => {
+    const { container } = render(<ProductCard product={singleVariantNoReviews} />);
 
     expect(screen.getByRole("button", { name: "Add to cart" })).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /Rated/ })).not.toBeInTheDocument();
+    expect(container.querySelector(".h-5[aria-hidden='true']")).toBeInTheDocument();
   });
 
   it("omits action button and stars in compact variant", () => {

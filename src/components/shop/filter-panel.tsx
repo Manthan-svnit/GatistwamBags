@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,8 @@ const PRICE_PRESETS = [
   { id: "over-1000", label: "Over ₹1,000", min: 1000, max: undefined },
 ] as const;
 
+const MATERIAL_PREVIEW_LIMIT = 6;
+
 function parseDraftNumber(raw: string): number | undefined {
   const trimmed = raw.trim();
   if (!trimmed || !/^\d+$/.test(trimmed)) return undefined;
@@ -59,6 +62,7 @@ export function FilterPanel({
   );
   const [draftMaterial, setDraftMaterial] = React.useState(state.material ?? "");
   const [draftInStock, setDraftInStock] = React.useState(state.inStockOnly);
+  const [showAllMaterials, setShowAllMaterials] = React.useState(false);
 
   // Reset draft whenever the incoming URL state prop changes.
   const stateKey = JSON.stringify([
@@ -186,131 +190,207 @@ export function FilterPanel({
     }
   };
 
-  const hasActiveFilters = countActiveFilters(state) > 0;
+  const activeCount = countActiveFilters(state);
+  const hasMoreMaterials = options.materials.length > MATERIAL_PREVIEW_LIMIT;
+  const visibleMaterials =
+    hasMoreMaterials && !showAllMaterials
+      ? options.materials.slice(0, MATERIAL_PREVIEW_LIMIT)
+      : options.materials;
+
+  const summaryClass =
+    "flex min-h-11 cursor-pointer list-none items-center justify-between rounded-sm font-sans text-sm font-semibold tracking-wide text-primary uppercase focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:min-h-9 [&::-webkit-details-marker]:hidden";
 
   return (
-    <div className={cn("flex flex-col gap-6", className)}>
+    <div className={cn("flex flex-col", className)}>
+      {/* Sidebar header row */}
+      <div className="flex min-h-9 items-center justify-between border-b border-border pb-2">
+        <span className="font-sans text-sm font-semibold tracking-wide text-primary uppercase">
+          Filters{activeCount > 0 ? ` (${activeCount})` : ""}
+        </span>
+        {activeCount > 0 && (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="rounded-sm text-xs font-medium text-brand underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+
       {/* Price */}
-      <fieldset className="space-y-3">
-        <legend className="font-heading text-sm font-semibold text-primary">Price</legend>
-        <div className="flex flex-wrap gap-2">
-          {PRICE_PRESETS.map((preset) => {
-            const selected =
-              draftMin === (preset.min !== undefined ? String(preset.min) : "") &&
-              draftMax === (preset.max !== undefined ? String(preset.max) : "");
+      <details open className="group border-b border-border py-3">
+        <summary className={summaryClass}>
+          <span>Price</span>
+          <ChevronDown
+            className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            aria-hidden="true"
+          />
+        </summary>
+        <div className="space-y-3 pt-2">
+          <div className="flex flex-wrap gap-2">
+            {PRICE_PRESETS.map((preset) => {
+              const selected =
+                draftMin === (preset.min !== undefined ? String(preset.min) : "") &&
+                draftMax === (preset.max !== undefined ? String(preset.max) : "");
 
-            return (
-              <button
-                key={preset.id}
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => handlePresetClick(preset.min, preset.max)}
+                  className={cn(
+                    "inline-flex h-11 items-center rounded-full border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none lg:h-8 lg:text-xs",
+                    selected
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-input bg-card text-foreground hover:bg-accent",
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1 space-y-1">
+              <Label htmlFor={`${idPrefix}-min`} className="text-xs text-muted-foreground">
+                Min ₹
+              </Label>
+              <Input
+                id={`${idPrefix}-min`}
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={draftMin}
+                onChange={(event) => setDraftMin(event.target.value.replace(/[^\d]/g, ""))}
+                onBlur={() => autoApply && applyDraft()}
+                onKeyDown={handlePriceKeyDown}
+                className="h-11 text-base lg:h-9 lg:text-sm"
+              />
+            </div>
+            <span className="pb-2.5 text-muted-foreground" aria-hidden="true">
+              –
+            </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <Label htmlFor={`${idPrefix}-max`} className="text-xs text-muted-foreground">
+                Max ₹
+              </Label>
+              <Input
+                id={`${idPrefix}-max`}
+                type="text"
+                inputMode="numeric"
+                placeholder="1500"
+                value={draftMax}
+                onChange={(event) => setDraftMax(event.target.value.replace(/[^\d]/g, ""))}
+                onBlur={() => autoApply && applyDraft()}
+                onKeyDown={handlePriceKeyDown}
+                className="h-11 text-base lg:h-9 lg:text-sm"
+              />
+            </div>
+            {autoApply && (
+              <Button
                 type="button"
-                aria-pressed={selected}
-                onClick={() => handlePresetClick(preset.min, preset.max)}
-                className={cn(
-                  "inline-flex min-h-10 items-center rounded-md border px-3 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
-                  selected
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input bg-background text-foreground hover:bg-accent",
-                )}
+                variant="outline"
+                size="sm"
+                onClick={applyDraft}
+                className="h-11 shrink-0 px-3 lg:h-9"
               >
-                {preset.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 pt-1">
-          <div className="space-y-1">
-            <Label htmlFor={`${idPrefix}-min`}>Min ₹</Label>
-            <Input
-              id={`${idPrefix}-min`}
-              type="text"
-              inputMode="numeric"
-              placeholder="0"
-              value={draftMin}
-              onChange={(event) => setDraftMin(event.target.value.replace(/[^\d]/g, ""))}
-              onBlur={() => autoApply && applyDraft()}
-              onKeyDown={handlePriceKeyDown}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor={`${idPrefix}-max`}>Max ₹</Label>
-            <Input
-              id={`${idPrefix}-max`}
-              type="text"
-              inputMode="numeric"
-              placeholder="1500"
-              value={draftMax}
-              onChange={(event) => setDraftMax(event.target.value.replace(/[^\d]/g, ""))}
-              onBlur={() => autoApply && applyDraft()}
-              onKeyDown={handlePriceKeyDown}
-            />
+                Go
+              </Button>
+            )}
           </div>
         </div>
-      </fieldset>
+      </details>
 
       {/* Material */}
       {options.materials.length > 0 && (
-        <fieldset className="space-y-3 border-t border-border pt-5">
-          <legend className="font-heading text-sm font-semibold text-primary">Material</legend>
-          <RadioGroup value={draftMaterial || "__all__"} onValueChange={handleMaterialChange}>
-            <div className="flex items-center gap-3">
-              <RadioGroupItem value="__all__" id={`${idPrefix}-mat-all`} />
-              <Label htmlFor={`${idPrefix}-mat-all`} className="cursor-pointer font-normal">
-                All materials
-              </Label>
-            </div>
-            {options.materials.map((item) => {
-              const itemId = `${idPrefix}-mat-${item.value.toLowerCase()}`;
-              return (
-                <div key={item.value} className="flex items-center gap-3">
-                  <RadioGroupItem value={item.value} id={itemId} />
-                  <Label
-                    htmlFor={itemId}
-                    className="flex flex-1 cursor-pointer items-center justify-between font-normal"
-                  >
-                    <span>{item.value}</span>
-                    <span className="text-xs text-muted-foreground">({item.count})</span>
-                  </Label>
-                </div>
-              );
-            })}
-          </RadioGroup>
-        </fieldset>
+        <details open className="group border-b border-border py-3">
+          <summary className={summaryClass}>
+            <span>Material</span>
+            <ChevronDown
+              className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="space-y-1 pt-2">
+            <RadioGroup
+              value={draftMaterial || "__all__"}
+              onValueChange={handleMaterialChange}
+              className="gap-0"
+            >
+              <div className="flex items-center gap-3 py-1.5">
+                <RadioGroupItem value="__all__" id={`${idPrefix}-mat-all`} />
+                <Label
+                  htmlFor={`${idPrefix}-mat-all`}
+                  className="cursor-pointer text-sm font-normal"
+                >
+                  All materials
+                </Label>
+              </div>
+              {visibleMaterials.map((item) => {
+                const itemId = `${idPrefix}-mat-${item.value.toLowerCase()}`;
+                return (
+                  <div key={item.value} className="flex items-center gap-3 py-1.5">
+                    <RadioGroupItem value={item.value} id={itemId} />
+                    <Label
+                      htmlFor={itemId}
+                      className="flex flex-1 cursor-pointer items-center justify-between text-sm font-normal"
+                    >
+                      <span>{item.value}</span>
+                      <span className="text-xs text-muted-foreground">{item.count}</span>
+                    </Label>
+                  </div>
+                );
+              })}
+            </RadioGroup>
+
+            {hasMoreMaterials && (
+              <button
+                type="button"
+                aria-expanded={showAllMaterials}
+                onClick={() => setShowAllMaterials((current) => !current)}
+                className="pt-1 text-xs font-medium text-primary underline-offset-4 hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                {showAllMaterials ? "Show less" : "Show more"}
+              </button>
+            )}
+          </div>
+        </details>
       )}
 
       {/* Availability */}
-      <fieldset className="space-y-3 border-t border-border pt-5">
-        <legend className="font-heading text-sm font-semibold text-primary">Availability</legend>
-        <div className="flex items-center gap-3">
-          <Checkbox
-            id={`${idPrefix}-instock`}
-            checked={draftInStock}
-            onCheckedChange={(checked) => handleInStockChange(checked === true)}
+      <details open className="group border-b border-border py-3">
+        <summary className={summaryClass}>
+          <span>Availability</span>
+          <ChevronDown
+            className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            aria-hidden="true"
           />
-          <Label htmlFor={`${idPrefix}-instock`} className="cursor-pointer font-normal">
-            In stock only
-          </Label>
+        </summary>
+        <div className="pt-2">
+          <div className="flex items-center gap-3 py-1.5">
+            <Checkbox
+              id={`${idPrefix}-instock`}
+              checked={draftInStock}
+              onCheckedChange={(checked) => handleInStockChange(checked === true)}
+            />
+            <Label htmlFor={`${idPrefix}-instock`} className="cursor-pointer text-sm font-normal">
+              In stock only
+            </Label>
+          </div>
         </div>
-      </fieldset>
+      </details>
 
-      {/* Actions */}
-      <div className="flex flex-col gap-2 border-t border-border pt-5">
-        {!autoApply && (
-          <>
-            <Button type="button" onClick={applyDraft} className="w-full">
-              Apply filters
-            </Button>
-            <Button type="button" variant="ghost" onClick={clearAll} className="w-full">
-              Clear all
-            </Button>
-          </>
-        )}
-        {autoApply && hasActiveFilters && (
-          <Button type="button" variant="ghost" onClick={clearAll} className="w-full">
-            Clear all
+      {/* Mobile manual apply button */}
+      {!autoApply && (
+        <div className="pt-4">
+          <Button type="button" onClick={applyDraft} className="w-full">
+            Apply filters
           </Button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

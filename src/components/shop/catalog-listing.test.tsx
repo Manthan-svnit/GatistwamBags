@@ -17,13 +17,14 @@ describe("CatalogListing", () => {
         scope: { categorySlug: "jute-bags" },
         searchParams: Promise.resolve({}),
         defaultSort: "featured",
+        currentKey: "jute-bags",
       }),
     );
 
     expect(screen.getByRole("heading", { level: 1, name: "Jute Bags" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Sort by")).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Sort by").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Price")).toBeInTheDocument();
-    expect(screen.getByText("3 products")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1-3 of 3 products")).toBeInTheDocument();
   });
 
   it("shows active filter chips for min/max and ignores invalid sort", async () => {
@@ -35,11 +36,14 @@ describe("CatalogListing", () => {
         scope: {},
         searchParams: Promise.resolve({ min: "500", max: "1000", sort: "invalid" }),
         defaultSort: "featured",
+        currentKey: "all",
       }),
     );
 
     expect(screen.getByRole("link", { name: "Remove filter: ₹500 – ₹1,000" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Sort by")).toHaveValue("featured");
+    for (const select of screen.getAllByLabelText("Sort by")) {
+      expect(select).toHaveValue("featured");
+    }
   });
 
   it("renders pagination when results exceed pageSize", async () => {
@@ -51,11 +55,12 @@ describe("CatalogListing", () => {
         scope: {},
         searchParams: Promise.resolve({}),
         defaultSort: "featured",
+        currentKey: "all",
         pageSize: 12,
       }),
     );
 
-    expect(screen.getByText("Showing 1 to 12 of 18")).toBeInTheDocument();
+    expect(screen.getByText("Showing 1-12 of 18 products")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Pagination" })).toBeInTheDocument();
   });
 

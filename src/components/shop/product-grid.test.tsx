@@ -18,4 +18,11 @@ describe("ProductGrid", () => {
     expect(screen.getByRole("heading", { name: "No products found" })).toBeInTheDocument();
     expect(screen.getByText("Try changing your filters.")).toBeInTheDocument();
   });
+
+  it("applies listing density grid classes", () => {
+    render(<ProductGrid products={products.slice(0, 2)} density="listing" aria-label="Listing" />);
+    const list = screen.getByRole("list", { name: "Listing" });
+    expect(list.className).toContain("xl:grid-cols-4");
+    expect(list.className).toContain("md:gap-5");
+  });
 });

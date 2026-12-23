@@ -25,6 +25,7 @@ export default function NewArrivalsPage({
         scope={{ isNew: true }}
         searchParams={searchParams}
         defaultSort="newest"
+        currentKey="new"
       />
     </Suspense>
   );
