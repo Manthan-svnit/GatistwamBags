@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.26",
+    "@opennextjs/cloudflare": "^1.21.2",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.95.0",
@@ -43,7 +44,8 @@
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   },
   "packageManager": "pnpm@10.28.2",
   "engines": {
