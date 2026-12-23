@@ -15,3 +15,11 @@ pnpm dev
 pnpm lint
 pnpm build
 ```
+
+## Scripts
+
+- `pnpm dev` — start the development server
+- `pnpm lint` — run ESLint
+- `pnpm typecheck` — run TypeScript type checking (`tsc --noEmit`)
+- `pnpm test` — run unit tests with Vitest
+- `pnpm build` — create a production build
