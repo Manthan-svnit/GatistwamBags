@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img">
+  <title>Gatistwam handmade eco-friendly bags mobile hero placeholder illustration</title>
+  <rect width="800" height="600" fill="#F8EFF4"/>
+  <circle cx="400" cy="310" r="230" fill="#F6D9E6"/>
+  <circle cx="670" cy="110" r="78" fill="#E3B9CE"/>
+  <path d="M295 235 C295 125, 455 125, 455 235" fill="none" stroke="#24215F" stroke-width="20" stroke-linecap="round"/>
+  <rect x="220" y="225" width="310" height="290" rx="22" fill="#FBF9FA" stroke="#24215F" stroke-width="8"/>
+  <rect x="300" y="330" width="150" height="110" rx="12" fill="#F6D9E6" stroke="#A01C5C" stroke-width="6"/>
+  <rect x="465" y="345" width="150" height="170" rx="22" fill="#A01C5C"/>
+  <path d="M465 390 H615" stroke="#F6D9E6" stroke-width="7" stroke-dasharray="12 10"/>
+  <rect x="175" y="395" width="145" height="120" rx="20" fill="#24215F"/>
+  <circle cx="247" cy="455" r="20" fill="#E3B9CE"/>
+</svg>

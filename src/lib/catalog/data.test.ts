@@ -92,7 +92,7 @@ describe("catalog sample data integrity", () => {
     const placeholderDir = path.join(publicDir, "placeholders");
     const svgFiles = fs.readdirSync(placeholderDir).filter((file) => file.endsWith(".svg"));
 
-    expect(svgFiles).toHaveLength(15);
+    expect(svgFiles).toHaveLength(17);
 
     for (const file of svgFiles) {
       const content = fs.readFileSync(path.join(placeholderDir, file), "utf8");

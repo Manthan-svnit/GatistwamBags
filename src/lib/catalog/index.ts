@@ -4,6 +4,7 @@ export type {
   ListProductsOptions,
   ListProductsResult,
   ProductSort,
+  Testimonial,
 } from "./repository";
 export {
   getDiscountPercentForProduct,

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 900" width="800" height="900" role="img">
+  <title>Handmade workshop bag stitching story placeholder illustration</title>
+  <rect width="800" height="900" fill="#F8EFF4"/>
+  <rect x="90" y="90" width="620" height="720" rx="280" fill="#F6D9E6"/>
+  <circle cx="400" cy="455" r="220" fill="#FBF9FA"/>
+  <path d="M300 355 C300 220, 500 220, 500 355" fill="none" stroke="#24215F" stroke-width="22" stroke-linecap="round"/>
+  <rect x="235" y="350" width="330" height="330" rx="24" fill="#E3B9CE" stroke="#24215F" stroke-width="10"/>
+  <rect x="295" y="455" width="210" height="145" rx="16" fill="#FBF9FA" stroke="#A01C5C" stroke-width="6"/>
+  <path d="M235 410 H565" stroke="#A01C5C" stroke-width="8" stroke-dasharray="14 10"/>
+  <circle cx="400" cy="528" r="24" fill="#A01C5C"/>
+  <circle cx="215" cy="235" r="34" fill="#24215F"/>
+  <circle cx="590" cy="685" r="46" fill="#A01C5C"/>
+</svg>

@@ -27,6 +27,11 @@ export interface ListProductsResult {
   totalPages: number;
 }
 
+export type Testimonial = Review & {
+  productName: string;
+  productSlug: string;
+};
+
 export interface CatalogRepository {
   getCategories(): Promise<Category[]>;
   getCategoryBySlug(slug: string): Promise<Category | null>;
@@ -37,6 +42,7 @@ export interface CatalogRepository {
   getBestSellers(limit?: number): Promise<Product[]>;
   getRelatedProducts(productId: string, limit?: number): Promise<Product[]>;
   getReviewsForProduct(productId: string): Promise<Review[]>;
+  getTestimonials(limit?: number): Promise<Testimonial[]>;
   getAllProductSlugs(): Promise<string[]>;
   getAllCategorySlugs(): Promise<string[]>;
 }
@@ -189,6 +195,44 @@ class InMemoryCatalogRepository implements CatalogRepository {
     return reviews
       .filter((review) => review.productId === productId)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async getTestimonials(limit = 3): Promise<Testimonial[]> {
+    const safeLimit = Math.max(0, limit);
+    if (safeLimit === 0) return [];
+
+    const productsById = new Map(products.map((product) => [product.id, product]));
+    const eligible = reviews
+      .filter(
+        (review) =>
+          review.rating >= 4 && review.verified && review.body.length >= 40 && productsById.has(review.productId),
+      )
+      .sort((a, b) => {
+        if (b.rating !== a.rating) return b.rating - a.rating;
+        const dateDiff = b.createdAt.localeCompare(a.createdAt);
+        if (dateDiff !== 0) return dateDiff;
+        return a.id.localeCompare(b.id);
+      });
+
+    const seenProducts = new Set<string>();
+    const results: Testimonial[] = [];
+
+    for (const review of eligible) {
+      if (seenProducts.has(review.productId)) continue;
+      const product = productsById.get(review.productId);
+      if (!product) continue;
+
+      seenProducts.add(review.productId);
+      results.push({
+        ...review,
+        productName: product.name,
+        productSlug: product.slug,
+      });
+
+      if (results.length >= safeLimit) break;
+    }
+
+    return results;
   }
 
   async getAllProductSlugs(): Promise<string[]> {

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import type { Product } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 import { ProductCard } from "./product-card";
@@ -25,6 +26,7 @@ export function ProductCarousel({
   const trackRef = React.useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = React.useState(true);
   const [atEnd, setAtEnd] = React.useState(false);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const updateScrollBounds = React.useCallback(() => {
     const track = trackRef.current;
@@ -65,11 +67,6 @@ export function ProductCarousel({
   const scrollByDirection = (direction: -1 | 1) => {
     const track = trackRef.current;
     if (!track) return;
-
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     track.scrollBy({
       left: direction * track.clientWidth * 0.9,

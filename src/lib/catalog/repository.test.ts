@@ -125,4 +125,35 @@ describe("catalog repository", () => {
     expect((await catalog.getNewProducts(3))).toHaveLength(3);
     expect((await catalog.getBestSellers(3))).toHaveLength(3);
   });
+
+  it("returns eligible verified testimonials with at most one per product in sorted order", async () => {
+    const testimonials = await catalog.getTestimonials(3);
+    expect(testimonials).toHaveLength(3);
+
+    const productIds = new Set(testimonials.map((t) => t.productId));
+    expect(productIds.size).toBe(testimonials.length);
+
+    for (const item of testimonials) {
+      expect(item.rating).toBeGreaterThanOrEqual(4);
+      expect(item.verified).toBe(true);
+      expect(item.body.length).toBeGreaterThanOrEqual(40);
+      expect(item.productName.length).toBeGreaterThan(0);
+      expect(item.productSlug.length).toBeGreaterThan(0);
+    }
+
+    for (let i = 1; i < testimonials.length; i += 1) {
+      const prev = testimonials[i - 1];
+      const curr = testimonials[i];
+      if (prev.rating !== curr.rating) {
+        expect(prev.rating).toBeGreaterThan(curr.rating);
+      } else if (prev.createdAt !== curr.createdAt) {
+        expect(prev.createdAt.localeCompare(curr.createdAt)).toBeGreaterThan(0);
+      } else {
+        expect(prev.id.localeCompare(curr.id)).toBeLessThan(0);
+      }
+    }
+
+    const limited = await catalog.getTestimonials(2);
+    expect(limited).toHaveLength(2);
+  });
 });
