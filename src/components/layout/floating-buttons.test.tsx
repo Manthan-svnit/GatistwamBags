@@ -19,4 +19,12 @@ describe("FloatingButtons", () => {
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
+
+  it("includes --floating-offset in the container bottom positioning class", () => {
+    document.documentElement.style.setProperty("--floating-offset", "88px");
+    const { container } = render(<FloatingButtons whatsappNumber="919876543210" />);
+    const wrapper = container.firstElementChild;
+    expect(wrapper?.className).toContain("--floating-offset");
+    document.documentElement.style.removeProperty("--floating-offset");
+  });
 });

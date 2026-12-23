@@ -46,7 +46,7 @@ export function FloatingButtons({
   }
 
   return (
-    <div className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-3">
+    <div className="fixed right-4 bottom-[calc(16px+env(safe-area-inset-bottom)+var(--floating-offset,0px))] z-30 flex flex-col items-center gap-3">
       {showBackToTop && (
         <button
           type="button"
