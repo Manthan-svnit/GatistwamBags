@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img">
+  <title>Drawstring bags category placeholder illustration</title>
+  <rect width="600" height="600" fill="#F6D9E6"/>
+  <circle cx="300" cy="300" r="220" fill="#FBF9FA"/>
+  <path d="M235 180 L365 180 L340 245 H260 Z" fill="#E3B9CE"/>
+  <path d="M260 245 C175 305, 165 445, 300 470 C435 445, 425 305, 340 245 Z" fill="#24215F"/>
+  <path d="M248 245 H352" stroke="#A01C5C" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="300" cy="360" r="42" fill="#F6D9E6"/>
+</svg>

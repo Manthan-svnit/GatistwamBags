@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img">
+  <title>Square jute market bag placeholder illustration</title>
+  <rect width="800" height="1000" fill="#F8EFF4"/>
+  <rect x="140" y="210" width="520" height="620" rx="40" fill="#F6D9E6"/>
+  <path d="M300 370 C300 230, 500 230, 500 370" fill="none" stroke="#A01C5C" stroke-width="28" stroke-linecap="round"/>
+  <rect x="200" y="365" width="400" height="410" rx="20" fill="#E3B9CE" stroke="#24215F" stroke-width="10"/>
+  <rect x="200" y="645" width="400" height="130" rx="18" fill="#24215F"/>
+  <path d="M245 455 H555 M245 520 H555 M245 585 H555" stroke="#FBF9FA" stroke-width="6" stroke-dasharray="14 14"/>
+</svg>

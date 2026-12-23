@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img">
+  <title>Kids mini cotton backpack placeholder illustration</title>
+  <rect width="800" height="1000" fill="#F6D9E6"/>
+  <rect x="140" y="160" width="520" height="680" rx="220" fill="#F8EFF4"/>
+  <path d="M350 280 C350 215, 450 215, 450 280" fill="none" stroke="#24215F" stroke-width="20" stroke-linecap="round"/>
+  <rect x="215" y="275" width="370" height="475" rx="115" fill="#FBF9FA" stroke="#24215F" stroke-width="10"/>
+  <rect x="270" y="510" width="260" height="185" rx="46" fill="#A01C5C"/>
+  <path d="M270 555 H530" stroke="#F6D9E6" stroke-width="8"/>
+  <circle cx="345" cy="400" r="24" fill="#E3B9CE"/>
+  <circle cx="455" cy="400" r="24" fill="#E3B9CE"/>
+  <circle cx="400" cy="445" r="18" fill="#A01C5C"/>
+</svg>

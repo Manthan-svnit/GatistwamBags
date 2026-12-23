@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img">
+  <title>Lunch and bottle jute carrier placeholder illustration</title>
+  <rect width="800" height="1000" fill="#FBF9FA"/>
+  <rect x="140" y="190" width="520" height="660" rx="180" fill="#F6D9E6"/>
+  <path d="M315 395 C315 245, 485 245, 485 395" fill="none" stroke="#A01C5C" stroke-width="24" stroke-linecap="round"/>
+  <rect x="235" y="390" width="330" height="390" rx="34" fill="#F8EFF4" stroke="#24215F" stroke-width="10"/>
+  <rect x="235" y="560" width="330" height="220" rx="30" fill="#E3B9CE" stroke="#24215F" stroke-width="10"/>
+  <rect x="360" y="455" width="80" height="62" rx="14" fill="#24215F"/>
+  <circle cx="400" cy="486" r="12" fill="#F6D9E6"/>
+</svg>

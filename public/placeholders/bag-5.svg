@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img">
+  <title>Zippered everyday pouch placeholder illustration</title>
+  <rect width="800" height="1000" fill="#FBF9FA"/>
+  <circle cx="400" cy="500" r="290" fill="#F6D9E6"/>
+  <rect x="145" y="370" width="510" height="295" rx="42" fill="#24215F"/>
+  <rect x="165" y="425" width="470" height="220" rx="30" fill="#F8EFF4"/>
+  <path d="M170 400 H630" stroke="#E3B9CE" stroke-width="12" stroke-dasharray="16 10"/>
+  <rect x="575" y="380" width="36" height="40" rx="8" fill="#A01C5C"/>
+  <circle cx="290" cy="535" r="44" fill="#E3B9CE"/>
+  <circle cx="400" cy="535" r="44" fill="#A01C5C"/>
+  <circle cx="510" cy="535" r="44" fill="#24215F"/>
+</svg>

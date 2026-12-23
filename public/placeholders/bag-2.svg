@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img">
+  <title>Raspberry canvas shopper tote placeholder illustration</title>
+  <rect width="800" height="1000" fill="#FBF9FA"/>
+  <rect x="110" y="130" width="580" height="740" rx="220" fill="#F8EFF4"/>
+  <path d="M300 355 C300 190, 500 190, 500 355" fill="none" stroke="#24215F" stroke-width="24" stroke-linecap="round"/>
+  <polygon points="185,345 615,345 570,795 230,795" fill="#A01C5C"/>
+  <rect x="220" y="345" width="360" height="44" fill="#24215F"/>
+  <path d="M275 510 H525" stroke="#F6D9E6" stroke-width="8" stroke-linecap="round"/>
+  <path d="M310 565 H490" stroke="#F6D9E6" stroke-width="8" stroke-linecap="round"/>
+</svg>

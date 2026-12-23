@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img">
+  <title>Pouches category placeholder illustration</title>
+  <rect width="600" height="600" fill="#F8EFF4"/>
+  <circle cx="300" cy="300" r="220" fill="#F6D9E6"/>
+  <rect x="125" y="210" width="350" height="195" rx="30" fill="#24215F"/>
+  <rect x="142" y="250" width="316" height="138" rx="22" fill="#FBF9FA"/>
+  <path d="M145 232 H455" stroke="#E3B9CE" stroke-width="10" stroke-dasharray="12 8"/>
+  <rect x="415" y="218" width="26" height="28" rx="6" fill="#A01C5C"/>
+</svg>

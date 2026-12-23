@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img">
+  <title>Drawstring potli pouch placeholder illustration</title>
+  <rect width="800" height="1000" fill="#F6D9E6"/>
+  <circle cx="400" cy="540" r="270" fill="#FBF9FA"/>
+  <path d="M295 310 C320 270, 355 280, 400 250 C445 280, 480 270, 505 310 L470 390 H330 Z" fill="#E3B9CE"/>
+  <path d="M330 390 C210 470, 195 720, 400 760 C605 720, 590 470, 470 390 Z" fill="#24215F"/>
+  <path d="M315 390 H485" stroke="#A01C5C" stroke-width="18" stroke-linecap="round"/>
+  <path d="M485 390 C560 405, 585 450, 555 495" fill="none" stroke="#A01C5C" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="555" cy="505" r="18" fill="#A01C5C"/>
+  <circle cx="400" cy="585" r="68" fill="#F6D9E6"/>
+  <circle cx="400" cy="585" r="30" fill="#A01C5C"/>
+</svg>

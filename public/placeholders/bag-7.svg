@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img">
+  <title>Gift hamper bag and pouch set placeholder illustration</title>
+  <rect width="800" height="1000" fill="#F8EFF4"/>
+  <circle cx="400" cy="520" r="300" fill="#FBF9FA"/>
+  <path d="M250 385 C250 265, 420 265, 420 385" fill="none" stroke="#24215F" stroke-width="20" stroke-linecap="round"/>
+  <rect x="175" y="380" width="320" height="360" rx="22" fill="#24215F"/>
+  <rect x="175" y="530" width="320" height="34" fill="#A01C5C"/>
+  <rect x="318" y="380" width="34" height="360" fill="#A01C5C"/>
+  <rect x="430" y="545" width="215" height="195" rx="28" fill="#F6D9E6" stroke="#A01C5C" stroke-width="8"/>
+  <path d="M440 595 H635" stroke="#24215F" stroke-width="8" stroke-dasharray="12 10"/>
+  <circle cx="335" cy="365" r="26" fill="#E3B9CE"/>
+</svg>

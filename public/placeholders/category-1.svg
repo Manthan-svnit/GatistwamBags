@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img">
+  <title>Tote bags category placeholder illustration</title>
+  <rect width="600" height="600" fill="#F8EFF4"/>
+  <circle cx="300" cy="300" r="220" fill="#F6D9E6"/>
+  <path d="M235 235 C235 140, 365 140, 365 235" fill="none" stroke="#24215F" stroke-width="20" stroke-linecap="round"/>
+  <rect x="175" y="230" width="250" height="245" rx="20" fill="#FBF9FA" stroke="#24215F" stroke-width="8"/>
+  <rect x="235" y="310" width="130" height="90" rx="12" fill="#A01C5C"/>
+</svg>

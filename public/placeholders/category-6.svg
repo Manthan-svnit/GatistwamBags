@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img">
+  <title>Gift hampers category placeholder illustration</title>
+  <rect width="600" height="600" fill="#FBF9FA"/>
+  <circle cx="300" cy="300" r="220" fill="#F6D9E6"/>
+  <rect x="155" y="210" width="210" height="240" rx="18" fill="#24215F"/>
+  <rect x="245" y="210" width="26" height="240" fill="#A01C5C"/>
+  <rect x="155" y="315" width="210" height="26" fill="#A01C5C"/>
+  <rect x="305" y="305" width="150" height="145" rx="22" fill="#F8EFF4" stroke="#A01C5C" stroke-width="8"/>
+</svg>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000" role="img">
+  <title>Structured cotton tote bag placeholder illustration</title>
+  <rect width="800" height="1000" fill="#F8EFF4"/>
+  <circle cx="400" cy="520" r="280" fill="#F6D9E6"/>
+  <path d="M295 360 C295 200, 505 200, 505 360" fill="none" stroke="#24215F" stroke-width="26" stroke-linecap="round"/>
+  <rect x="200" y="340" width="400" height="440" rx="28" fill="#FBF9FA" stroke="#24215F" stroke-width="10"/>
+  <path d="M200 410 H600" stroke="#E3B9CE" stroke-width="6"/>
+  <rect x="310" y="500" width="180" height="150" rx="14" fill="#F6D9E6" stroke="#A01C5C" stroke-width="6"/>
+  <circle cx="400" cy="575" r="20" fill="#A01C5C"/>
+</svg>
