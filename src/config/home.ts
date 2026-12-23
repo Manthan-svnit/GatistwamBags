@@ -22,6 +22,8 @@ export interface HeroSlide {
   desktopImage: string;
   mobileImage: string;
   imageAlt: string;
+  // TODO(client): set the focal point per photo
+  focus?: string;
 }
 
 export interface FeatureItem {
@@ -62,6 +64,8 @@ export const heroSlides: HeroSlide[] = [
     desktopImage: "/placeholders/hero-banner-temp.jpg",
     mobileImage: "/placeholders/hero-mobile-placeholder.svg",
     imageAlt: "Illustration of Gatistwam handmade cotton and canvas bags",
+    // TODO(client): set the focal point per photo
+    focus: "right center",
   },
   {
     id: "slide-2",
@@ -76,6 +80,8 @@ export const heroSlides: HeroSlide[] = [
     desktopImage: "/placeholders/hero-placeholder.svg",
     mobileImage: "/placeholders/hero-mobile-placeholder.svg",
     imageAlt: "Illustration of newly arrived handmade fabric bags",
+    // TODO(client): set the focal point per photo
+    focus: "right center",
   },
   {
     id: "slide-3",
@@ -90,6 +96,8 @@ export const heroSlides: HeroSlide[] = [
     desktopImage: "/placeholders/hero-placeholder.svg",
     mobileImage: "/placeholders/hero-mobile-placeholder.svg",
     imageAlt: "Illustration of Gatistwam gift hamper bag and pouch sets",
+    // TODO(client): set the focal point per photo
+    focus: "right center",
   },
 ];
 

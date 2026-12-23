@@ -31,6 +31,20 @@ describe("HeroSlider", () => {
     }
   });
 
+  it("applies objectPosition from slide focus and keeps controls outside the image viewport", () => {
+    render(<HeroSlider slides={heroSlides} />);
+
+    const viewport = screen.getByTestId("hero-viewport");
+    const controls = screen.getByTestId("hero-controls");
+    expect(viewport.contains(controls)).toBe(false);
+
+    const firstSlideImages = screen.getAllByAltText(heroSlides[0].imageAlt);
+    expect(firstSlideImages.length).toBeGreaterThanOrEqual(1);
+    for (const img of firstSlideImages) {
+      expect((img as HTMLElement).style.objectPosition).toBe(heroSlides[0].focus ?? "center");
+    }
+  });
+
   it("updates aria-current when clicking Next or a dot", () => {
     render(<HeroSlider slides={heroSlides} />);
 

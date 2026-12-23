@@ -91,7 +91,7 @@ export function HeroSlider({ slides, className }: HeroSliderProps) {
       role="region"
       aria-roledescription="carousel"
       aria-label="Featured collections"
-      className={cn("relative bg-background", className)}
+      className={cn("bg-background", className)}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onFocus={() => setIsFocused(true)}
@@ -101,107 +101,116 @@ export function HeroSlider({ slides, className }: HeroSliderProps) {
         }
       }}
     >
-      <ul
-        ref={trackRef}
-        className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
-      >
-        {slides.map((slide, index) => {
-          const isActive = index === safeIndex;
-          const isFirst = index === 0;
+      <div data-testid="hero-viewport" className="relative overflow-hidden">
+        <ul
+          ref={trackRef}
+          className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth [scrollbar-width:none] motion-reduce:scroll-auto [&::-webkit-scrollbar]:hidden"
+        >
+          {slides.map((slide, index) => {
+            const isActive = index === safeIndex;
+            const isFirst = index === 0;
+            const objectPosition = slide.focus ?? "center";
 
-          return (
-            <li
-              key={slide.id}
-              role="group"
-              aria-roledescription="slide"
-              aria-label={`${index + 1} of ${total}`}
-              aria-hidden={!isActive}
-              className="relative w-full shrink-0 snap-start"
-            >
-              {/* Mobile layout: image stacked above content panel */}
-              <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted lg:hidden">
-                <Image
-                  src={slide.mobileImage}
-                  alt={slide.imageAlt}
-                  fill
-                  sizes="100vw"
-                  priority={isFirst}
-                  loading={isFirst ? undefined : "lazy"}
-                  unoptimized={slide.mobileImage.endsWith(".svg")}
-                  className="object-cover"
-                />
-              </div>
+            return (
+              <li
+                key={slide.id}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${index + 1} of ${total}`}
+                aria-hidden={!isActive}
+                className="relative w-full shrink-0 snap-start"
+              >
+                {/* Mobile layout: 4:3 image above content panel */}
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted lg:hidden">
+                  <Image
+                    src={slide.mobileImage}
+                    alt={slide.imageAlt}
+                    fill
+                    sizes="100vw"
+                    priority={isFirst}
+                    loading={isFirst ? undefined : "lazy"}
+                    unoptimized={slide.mobileImage.endsWith(".svg")}
+                    style={{ objectPosition }}
+                    className="object-cover"
+                  />
+                </div>
 
-              {/* Desktop full-bleed background */}
-              <div className="relative hidden lg:block lg:aspect-[16/7] lg:w-full lg:overflow-hidden lg:bg-muted">
-                <Image
-                  src={slide.desktopImage}
-                  alt={slide.imageAlt}
-                  fill
-                  sizes="100vw"
-                  priority={isFirst}
-                  loading={isFirst ? undefined : "lazy"}
-                  unoptimized={slide.desktopImage.endsWith(".svg")}
-                  className="object-cover"
-                />
-                <div className="absolute inset-0 mx-auto flex max-w-6xl items-center px-8">
-                  <div className="max-w-md space-y-4 rounded-lg bg-background/90 p-8 shadow-sm backdrop-blur-sm">
-                    <p className="text-xs font-semibold tracking-wider text-brand uppercase">
-                      {slide.eyebrow}
-                    </p>
-                    <h2 className="font-heading text-6xl leading-[1.05] font-bold tracking-tight">
-                      <span className="block text-primary">{slide.headline.line1}</span>
-                      <span className="block text-brand">{slide.headline.line2}</span>
-                    </h2>
-                    <p className="text-base text-muted-foreground">{slide.text}</p>
-                    <div className="pt-1">
-                      <Button asChild size="lg">
-                        <Link href={slide.ctaHref} tabIndex={isActive ? undefined : -1}>
-                          {slide.ctaLabel}
-                        </Link>
-                      </Button>
+                {/* Desktop full-bleed background with height-capped frame */}
+                <div className="relative hidden lg:block lg:h-[clamp(420px,62svh,620px)] lg:w-full lg:overflow-hidden lg:bg-muted">
+                  <Image
+                    src={slide.desktopImage}
+                    alt={slide.imageAlt}
+                    fill
+                    sizes="100vw"
+                    priority={isFirst}
+                    loading={isFirst ? undefined : "lazy"}
+                    unoptimized={slide.desktopImage.endsWith(".svg")}
+                    style={{ objectPosition }}
+                    className="object-cover"
+                  />
+                  <div className="absolute inset-0 mx-auto flex max-w-6xl items-center px-8">
+                    <div className="max-w-lg space-y-4 rounded-lg border border-border/60 bg-background/90 p-6 shadow-lg supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur-md xl:p-8">
+                      <p className="text-xs font-semibold tracking-wider text-brand uppercase">
+                        {slide.eyebrow}
+                      </p>
+                      <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl xl:text-5xl">
+                        <span className="block text-primary">{slide.headline.line1}</span>
+                        <span className="block text-brand">{slide.headline.line2}</span>
+                      </h2>
+                      <p className="text-base text-muted-foreground lg:line-clamp-3">
+                        {slide.text}
+                      </p>
+                      <div className="pt-1">
+                        <Button asChild size="lg">
+                          <Link href={slide.ctaHref} tabIndex={isActive ? undefined : -1}>
+                            {slide.ctaLabel}
+                          </Link>
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Mobile content panel */}
-              <div className="space-y-3 px-4 py-6 pb-16 lg:hidden">
-                <p className="text-xs font-semibold tracking-wider text-brand uppercase">
-                  {slide.eyebrow}
-                </p>
-                <h2 className="font-heading text-4xl leading-tight font-bold tracking-tight">
-                  <span className="block text-primary">{slide.headline.line1}</span>
-                  <span className="block text-brand">{slide.headline.line2}</span>
-                </h2>
-                <p className="text-sm text-muted-foreground">{slide.text}</p>
-                <div className="pt-1">
-                  <Button asChild>
-                    <Link href={slide.ctaHref} tabIndex={isActive ? undefined : -1}>
-                      {slide.ctaLabel}
-                    </Link>
-                  </Button>
+                {/* Mobile content panel */}
+                <div className="space-y-3 px-4 py-6 lg:hidden">
+                  <p className="text-xs font-semibold tracking-wider text-brand uppercase">
+                    {slide.eyebrow}
+                  </p>
+                  <h2 className="font-heading text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl">
+                    <span className="block text-primary">{slide.headline.line1}</span>
+                    <span className="block text-brand">{slide.headline.line2}</span>
+                  </h2>
+                  <p className="text-base text-muted-foreground">{slide.text}</p>
+                  <div className="pt-1">
+                    <Button asChild>
+                      <Link href={slide.ctaHref} tabIndex={isActive ? undefined : -1}>
+                        {slide.ctaLabel}
+                      </Link>
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       {total > 1 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-10 flex items-center justify-center gap-1 px-4 lg:bottom-4">
+        <div
+          data-testid="hero-controls"
+          className="flex items-center justify-center gap-2 border-b border-border bg-background py-3"
+        >
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label="Previous slide"
             onClick={() => goToSlide(safeIndex - 1)}
-            className="pointer-events-auto rounded-full bg-card/90 shadow-sm"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </Button>
 
-          <div className="pointer-events-auto flex items-center">
+          <div className="flex items-center">
             {slides.map((slide, index) => {
               const isActive = index === safeIndex;
               return (
@@ -227,11 +236,10 @@ export function HeroSlider({ slides, className }: HeroSliderProps) {
 
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label={isPaused ? "Play slideshow" : "Pause slideshow"}
             onClick={() => setIsPaused((current) => !current)}
-            className="pointer-events-auto rounded-full bg-card/90 shadow-sm"
           >
             {isPaused ? (
               <Play className="size-4" aria-hidden="true" />
@@ -242,11 +250,10 @@ export function HeroSlider({ slides, className }: HeroSliderProps) {
 
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="icon"
             aria-label="Next slide"
             onClick={() => goToSlide(safeIndex + 1)}
-            className="pointer-events-auto rounded-full bg-card/90 shadow-sm"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </Button>
