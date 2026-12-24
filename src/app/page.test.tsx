@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { expectBasicA11y } from "@/test/a11y";
 import HomePage, { metadata } from "./page";
 
 describe("HomePage", () => {
@@ -29,5 +30,7 @@ describe("HomePage", () => {
       .getAllByRole("link")
       .filter((link) => link.getAttribute("href")?.startsWith("/products/"));
     expect(productLinks.length).toBeGreaterThan(0);
+
+    expectBasicA11y(container);
   });
 });

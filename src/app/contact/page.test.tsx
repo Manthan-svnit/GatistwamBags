@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { expectBasicA11y } from "@/test/a11y";
 import ContactPage, { metadata } from "./page";
 
 describe("contact/page", () => {
@@ -9,6 +10,8 @@ describe("contact/page", () => {
 
     const { container } = render(<ContactPage />);
     expect(container.querySelector("form")).toBeNull();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1, name: "Contact us" })).toBeInTheDocument();
+    expectBasicA11y(container);
   });
 });

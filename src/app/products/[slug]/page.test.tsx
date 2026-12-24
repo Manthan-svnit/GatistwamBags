@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ProductDetailContent } from "@/components/shop/product-detail/product-detail-content";
 import { catalog } from "@/lib/catalog";
+import { expectBasicA11y } from "@/test/a11y";
 import { generateMetadata, generateStaticParams } from "./page";
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -39,6 +40,8 @@ describe("products/[slug]/page", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Everyday Canvas Tote" }),
     ).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expectBasicA11y(container);
 
     const scripts = container.querySelectorAll('script[type="application/ld+json"]');
     expect(scripts).toHaveLength(2);

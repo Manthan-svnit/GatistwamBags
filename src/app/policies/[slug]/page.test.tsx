@@ -1,4 +1,8 @@
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { PolicyPage } from "@/components/shop/policy-page";
+import { getPolicyBySlug } from "@/config/policies";
+import { expectBasicA11y } from "@/test/a11y";
 import { generateMetadata, generateStaticParams } from "./page";
 
 describe("policies/[slug]/page", () => {
@@ -19,5 +23,14 @@ describe("policies/[slug]/page", () => {
     });
     expect(metadata.alternates?.canonical).toBe("/policies/shipping");
     expect(metadata.title).toBe("Shipping policy");
+  });
+
+  it("renders a policy page with one h1 and passes basic a11y", () => {
+    const policy = getPolicyBySlug("shipping")!;
+    const { container } = render(<PolicyPage policy={policy} />);
+
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole("heading", { level: 1, name: policy.title })).toBeInTheDocument();
+    expectBasicA11y(container);
   });
 });

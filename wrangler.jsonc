@@ -10,5 +10,8 @@
   },
   "observability": {
     "enabled": true
-  }
+  },
+  // Disable only AFTER the custom domain is active, otherwise the site becomes unreachable.
+  "workers_dev": false,
+  "preview_urls": false
 }
