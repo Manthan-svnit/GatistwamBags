@@ -35,3 +35,15 @@ pnpm build
   - `NEXT_PUBLIC_WHATSAPP_NUMBER` — digits only, including country code (no `+` sign)
 - Public environment variables are baked in at build time, so changing any of them requires a new build.
 - **Cache Components** (`cacheComponents` / `partialPrefetching`) is intentionally disabled in `next.config.ts` until the OpenNext Cloudflare adapter fully supports it.
+
+## Database and seed
+
+Product photos live only in **Cloudinary**, never in the repository (`/seed-images/` is gitignored).
+
+1. Run `supabase/migrations/0001_init.sql` once in the Supabase SQL editor.
+2. Validate the seed file and local images without network calls:
+   `pnpm seed:catalogue -- --dry-run`
+3. Upload images and seed Supabase (requires Supabase and Cloudinary vars in `.env.local`):
+   `pnpm seed:catalogue`
+4. Verify Row Level Security using only the anon key:
+   `pnpm seed:catalogue -- --verify`

@@ -1,0 +1,253 @@
+{
+  "_note": "Cleaned from Gatistwam_Product_Catalogue_Template.xlsx. Prices in paise. Draft products are incomplete in the client's sheet. Stock was split evenly across sizes. All values are proposals to confirm with the client.",
+  "categories": [
+    {
+      "slug": "velvet-bags",
+      "name": "Velvet Bags",
+      "description": "Soft, reusable velvet bags for everyday carry.",
+      "sortOrder": 1,
+      "isActive": true
+    },
+    {
+      "slug": "shopping-carry-bags",
+      "name": "Shopping Carry Bags",
+      "description": "Reusable carry bags for shopping and retail.",
+      "sortOrder": 2,
+      "isActive": true
+    },
+    {
+      "slug": "drawstring-bags",
+      "name": "Drawstring Bags",
+      "description": "Drawstring bags for storage and everyday use.",
+      "sortOrder": 3,
+      "isActive": true
+    }
+  ],
+  "products": [
+    {
+      "slug": "royal-x-bag",
+      "name": "Royal X bag",
+      "categorySlug": "velvet-bags",
+      "status": "published",
+      "shortDescription": "Add style and convenience to your everyday needs with this beautiful and spacious velvet bag. Made from soft-quality velvet fabric, this bag offers an attractive look along with practical everyday usability.",
+      "description": "Add style and convenience to your everyday needs with this beautiful and spacious velvet bag. Made from soft-quality velvet fabric, this bag offers an attractive look along with practical everyday usability.\nProduct Features:\n- Premium Material: Made from soft and attractive velvet fabric.\n- Spacious Design: Large storage space for carrying your daily essentials.\n- Reusable: Eco-friendly alternative to disposable bags.\n- Washable: Easy to clean and maintain.\n- Multipurpose Use: Suitable for shopping, daily use, storage and carrying essentials.\n- Lightweight & Convenient: Easy to carry and use.",
+      "material": "Velvet",
+      "dimensions": "18.5 × 16 × 6 inch",
+      "care": "",
+      "badges": [],
+      "isNew": true,
+      "isFeatured": true,
+      "isBestSeller": false,
+      "images": [
+        {
+          "file": "royal-x-bag-1.jpeg",
+          "alt": "Royal X velvet bag with a red X and diamond pattern"
+        }
+      ],
+      "variants": [
+        {
+          "sku": "GTW-RX-GRN-01",
+          "label": "Green / 19.5×16.5×7 inch",
+          "color": "Green",
+          "size": "19.5×16.5×7 inch",
+          "pricePaise": 20000,
+          "mrpPaise": 23000,
+          "stock": 2,
+          "sortOrder": 1
+        },
+        {
+          "sku": "GTW-RX-GRN-02",
+          "label": "Green / 18.5×16×6 inch",
+          "color": "Green",
+          "size": "18.5×16×6 inch",
+          "pricePaise": 20000,
+          "mrpPaise": 23000,
+          "stock": 2,
+          "sortOrder": 2
+        },
+        {
+          "sku": "GTW-RX-GRN-03",
+          "label": "Green / 16×14×4 inch",
+          "color": "Green",
+          "size": "16×14×4 inch",
+          "pricePaise": 20000,
+          "mrpPaise": 23000,
+          "stock": 2,
+          "sortOrder": 3
+        },
+        {
+          "sku": "GTW-RX-GRN-04",
+          "label": "Green / 13×13×4 inch",
+          "color": "Green",
+          "size": "13×13×4 inch",
+          "pricePaise": 20000,
+          "mrpPaise": 23000,
+          "stock": 2,
+          "sortOrder": 4
+        },
+        {
+          "sku": "GTW-RX-GRN-05",
+          "label": "Green / 11×13×4 inch",
+          "color": "Green",
+          "size": "11×13×4 inch",
+          "pricePaise": 20000,
+          "mrpPaise": 23000,
+          "stock": 1,
+          "sortOrder": 5
+        },
+        {
+          "sku": "GTW-RX-GRN-06",
+          "label": "Green / 10×10×3 inch",
+          "color": "Green",
+          "size": "10×10×3 inch",
+          "pricePaise": 20000,
+          "mrpPaise": 23000,
+          "stock": 1,
+          "sortOrder": 6
+        }
+      ]
+    },
+    {
+      "slug": "blue-blossom",
+      "name": "Blue blossom",
+      "categorySlug": "velvet-bags",
+      "status": "draft",
+      "shortDescription": "",
+      "description": "",
+      "material": "Velvet",
+      "dimensions": "",
+      "care": "",
+      "badges": [],
+      "isNew": true,
+      "isFeatured": false,
+      "isBestSeller": false,
+      "images": [
+        {
+          "file": "blue-blossom-1.jpeg",
+          "alt": "Blue Blossom velvet bag with a white floral print"
+        }
+      ],
+      "variants": [
+        {
+          "sku": "GTW-BB-SKY-01",
+          "label": "Sky Blue",
+          "color": "Sky Blue",
+          "size": null,
+          "pricePaise": 0,
+          "mrpPaise": null,
+          "stock": 0,
+          "sortOrder": 1
+        }
+      ]
+    },
+    {
+      "slug": "floral-majesty",
+      "name": "Floral Majesty",
+      "categorySlug": "velvet-bags",
+      "status": "draft",
+      "shortDescription": "",
+      "description": "",
+      "material": "Velvet",
+      "dimensions": "",
+      "care": "",
+      "badges": [],
+      "isNew": true,
+      "isFeatured": false,
+      "isBestSeller": false,
+      "images": [
+        {
+          "file": "floral-majesty-1.jpeg",
+          "alt": "Floral Majesty velvet bag with a floral print"
+        }
+      ],
+      "variants": [
+        {
+          "sku": "GTW-FM-GRY-01",
+          "label": "Grey",
+          "color": "Grey",
+          "size": null,
+          "pricePaise": 0,
+          "mrpPaise": null,
+          "stock": 0,
+          "sortOrder": 1
+        }
+      ]
+    },
+    {
+      "slug": "classic-cotton-carry-bag",
+      "name": "Classic Cotton carry bag",
+      "categorySlug": "shopping-carry-bags",
+      "status": "published",
+      "shortDescription": "Reusable off-white cotton carry bag with green handles, made for retail shopping.",
+      "description": "Classic Cotton Shopping Carry Bag – Gatistwam\n\nGive your customers a stylish and eco-friendly shopping experience with the Gatistwam Classic Cotton Carry Bag.\n\nDesigned for retail stores, shopping malls, boutiques and showrooms, this reusable carry bag is perfect for handing over purchased products to customers. Its elegant off-white fabric with attractive green handles gives your brand a clean and premium look.\n\nKey Features:\n\n- Ideal for malls, retail stores and boutiques\n- Perfect for carrying purchased products\n- Premium off-white look with green handles\n- Lightweight and reusable\n- Comfortable to carry\n- Eco-friendly alternative to single-use plastic bags\n- Suitable for retail packaging and brand promotion\n\nGatistwam – Small Change, Big Impact!",
+      "material": "Cotton",
+      "dimensions": "17 × 17 inch",
+      "care": "",
+      "badges": [],
+      "isNew": true,
+      "isFeatured": true,
+      "isBestSeller": false,
+      "images": [
+        {
+          "file": "classic-cotton-carry-bag-1.jpeg",
+          "alt": "Off-white cotton carry bag with green handles"
+        }
+      ],
+      "variants": [
+        {
+          "sku": "GTW-CC-OFW-01",
+          "label": "Off White / 17×17 inch",
+          "color": "Off White",
+          "size": "17×17 inch",
+          "pricePaise": 3500,
+          "mrpPaise": 4000,
+          "stock": 100,
+          "sortOrder": 1
+        }
+      ]
+    },
+    {
+      "slug": "vegetable-storage-bag",
+      "name": "Vegetable storage bag",
+      "categorySlug": "drawstring-bags",
+      "status": "published",
+      "shortDescription": "Reusable drawstring bag for storing vegetables in the refrigerator.",
+      "description": "Premium Drawstring Vegetable Storage Bag\n\nKeep your vegetables organized with the Gatistwam Premium Drawstring Vegetable Storage Bag. Designed as a reusable alternative to plastic bags, it is ideal for storing vegetables in your refrigerator.\n\nKey Features:\n\n- Ideal for refrigerator vegetable storage.\n- Reusable alternative to plastic bags.\n- Convenient drawstring closure.\n- Lightweight and easy to handle.\n- Helps keep vegetables organized.\n- Attractive vegetable print design.\n- Suitable for everyday kitchen use.",
+      "material": "Cotton Canvas",
+      "dimensions": "10 × 10 inch, 12 × 12 inch",
+      "care": "",
+      "badges": [],
+      "isNew": true,
+      "isFeatured": true,
+      "isBestSeller": false,
+      "images": [
+        {
+          "file": "vegetable-storage-bag-1.jpeg",
+          "alt": "Off-white cotton drawstring vegetable storage bag with a vegetable print"
+        }
+      ],
+      "variants": [
+        {
+          "sku": "GTW-VS-OFW-01",
+          "label": "Off White / 10×10 inch",
+          "color": "Off White",
+          "size": "10×10 inch",
+          "pricePaise": 4500,
+          "mrpPaise": 6000,
+          "stock": 50,
+          "sortOrder": 1
+        },
+        {
+          "sku": "GTW-VS-OFW-02",
+          "label": "Off White / 12×12 inch",
+          "color": "Off White",
+          "size": "12×12 inch",
+          "pricePaise": 4500,
+          "mrpPaise": 6000,
+          "stock": 50,
+          "sortOrder": 2
+        }
+      ]
+    }
+  ]
+}

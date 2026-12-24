@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "todos": "node scripts/list-todos.mjs",
+    "seed:catalogue": "node --env-file-if-exists=.env.local scripts/seed-catalogue.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
@@ -33,6 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
