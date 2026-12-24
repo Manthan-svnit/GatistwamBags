@@ -30,7 +30,7 @@ describe("products/[slug]/page", () => {
       params: Promise.resolve({ slug: "everyday-canvas-tote" }),
     });
     expect(metadata.alternates?.canonical).toBe("/products/everyday-canvas-tote");
-    expect(metadata.title).toBe("Everyday Canvas Tote | Gatistwam");
+    expect(metadata.title).toBe("Everyday Canvas Tote");
   });
 
   it("renders product heading and valid Product + BreadcrumbList JSON-LD", async () => {

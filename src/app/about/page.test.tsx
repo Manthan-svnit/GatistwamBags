@@ -4,7 +4,7 @@ import AboutPage, { metadata } from "./page";
 
 describe("about/page", () => {
   it("exports canonical metadata and renders one h1", () => {
-    expect(metadata.title).toBe("About Gatistwam | Gatistwam");
+    expect(metadata.title).toBe("About Gatistwam");
     expect(metadata.alternates?.canonical).toBe("/about");
 
     render(<AboutPage />);

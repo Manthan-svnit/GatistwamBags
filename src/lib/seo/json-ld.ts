@@ -1,4 +1,6 @@
+import { siteConfig, socialLinks } from "@/config/site";
 import { getPriceRange, isProductInStock, type Product } from "@/lib/catalog";
+import { isPlaceholder } from "@/lib/placeholders";
 
 export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
@@ -85,5 +87,49 @@ export function buildBreadcrumbJsonLd(
       name: item.name,
       item: toAbsoluteUrl(siteUrl, item.path),
     })),
+  };
+}
+
+function isPlaceholderSocialUrl(url: string): boolean {
+  return isPlaceholder(url) || /\/TODO\b/i.test(url);
+}
+
+export function buildOrganizationJsonLd({
+  siteUrl,
+}: {
+  siteUrl: string;
+}): Record<string, unknown> {
+  const schema: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: siteConfig.name,
+    url: toAbsoluteUrl(siteUrl, "/"),
+  };
+
+  if (!isPlaceholder(siteConfig.email)) {
+    schema.email = siteConfig.email;
+  }
+
+  if (!isPlaceholder(siteConfig.phone)) {
+    schema.telephone = siteConfig.phone;
+  }
+
+  const sameAs = socialLinks
+    .map((link) => link.href)
+    .filter((href) => !isPlaceholderSocialUrl(href));
+
+  if (sameAs.length > 0) {
+    schema.sameAs = sameAs;
+  }
+
+  return schema;
+}
+
+export function buildWebSiteJsonLd({ siteUrl }: { siteUrl: string }): Record<string, unknown> {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteConfig.name,
+    url: toAbsoluteUrl(siteUrl, "/"),
   };
 }

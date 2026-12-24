@@ -5,7 +5,7 @@ import { metadata } from "./page";
 
 describe("reviews/page", () => {
   it("exports canonical metadata and renders review cards", async () => {
-    expect(metadata.title).toBe("Customer reviews | Gatistwam");
+    expect(metadata.title).toBe("Customer reviews");
     expect(metadata.alternates?.canonical).toBe("/reviews");
 
     render(await ReviewsContent());

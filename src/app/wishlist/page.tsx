@@ -6,7 +6,7 @@ import { WishlistContents } from "@/components/wishlist/wishlist-contents";
 import { catalog } from "@/lib/catalog";
 
 export const metadata: Metadata = {
-  title: "Your wishlist | Gatistwam",
+  title: "Your wishlist",
   robots: { index: false, follow: false },
 };
 

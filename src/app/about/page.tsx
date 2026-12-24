@@ -10,7 +10,7 @@ import { makingSteps } from "@/config/about";
 import { story, whyItems } from "@/config/home";
 
 export const metadata: Metadata = {
-  title: "About Gatistwam | Gatistwam",
+  title: "About Gatistwam",
   description: "Handmade eco-friendly bags, made with care.",
   alternates: { canonical: "/about" },
 };

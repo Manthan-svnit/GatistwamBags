@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { products } from "@/lib/catalog/data/products";
-import { buildBreadcrumbJsonLd, buildProductJsonLd, serializeJsonLd } from "./json-ld";
+import {
+  buildBreadcrumbJsonLd,
+  buildOrganizationJsonLd,
+  buildProductJsonLd,
+  buildWebSiteJsonLd,
+  serializeJsonLd,
+} from "./json-ld";
 
 const SITE_URL = "https://gatistwam.example";
 
@@ -75,5 +81,38 @@ describe("json-ld helpers", () => {
         },
       ],
     });
+  });
+
+  it("builds Organization JSON-LD omitting placeholder fields and TODO values", () => {
+    const jsonLd = buildOrganizationJsonLd({ siteUrl: SITE_URL });
+    const serialized = serializeJsonLd(jsonLd);
+
+    expect(jsonLd).toEqual({
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      name: "Gatistwam",
+      url: `${SITE_URL}/`,
+    });
+    expect(jsonLd.email).toBeUndefined();
+    expect(jsonLd.telephone).toBeUndefined();
+    expect(jsonLd.sameAs).toBeUndefined();
+    expect(serialized).not.toContain("TODO(client)");
+    expect(serialized).not.toContain("TODO");
+    expect(() => JSON.parse(serialized)).not.toThrow();
+  });
+
+  it("builds WebSite JSON-LD without SearchAction", () => {
+    const jsonLd = buildWebSiteJsonLd({ siteUrl: SITE_URL });
+    const serialized = serializeJsonLd(jsonLd);
+
+    expect(jsonLd).toEqual({
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      name: "Gatistwam",
+      url: `${SITE_URL}/`,
+    });
+    expect(jsonLd.potentialAction).toBeUndefined();
+    expect(serialized).not.toContain("TODO(client)");
+    expect(() => JSON.parse(serialized)).not.toThrow();
   });
 });

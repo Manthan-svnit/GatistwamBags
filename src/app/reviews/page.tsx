@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ReviewsContent } from "@/components/shop/reviews-content";
 
 export const metadata: Metadata = {
-  title: "Customer reviews | Gatistwam",
+  title: "Customer reviews",
   description: "Read customer reviews of handmade Gatistwam cotton, canvas, and jute bags.",
   alternates: { canonical: "/reviews" },
 };

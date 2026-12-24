@@ -27,6 +27,6 @@ describe("collections/[slug]/page", () => {
     });
 
     expect(metadata.alternates?.canonical).toBe("/collections/tote-bags");
-    expect(metadata.title).toBe("Tote Bags | Gatistwam");
+    expect(metadata.title).toBe("Tote Bags");
   });
 });

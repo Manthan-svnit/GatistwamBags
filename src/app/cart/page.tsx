@@ -3,7 +3,7 @@ import { CartContents } from "@/components/cart/cart-contents";
 import { Section } from "@/components/layout/section";
 
 export const metadata: Metadata = {
-  title: "Your cart | Gatistwam",
+  title: "Your cart",
   robots: { index: false, follow: false },
 };
 

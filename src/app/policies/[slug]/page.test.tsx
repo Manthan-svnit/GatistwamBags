@@ -18,6 +18,6 @@ describe("policies/[slug]/page", () => {
       params: Promise.resolve({ slug: "shipping" }),
     });
     expect(metadata.alternates?.canonical).toBe("/policies/shipping");
-    expect(metadata.title).toBe("Shipping policy | Gatistwam");
+    expect(metadata.title).toBe("Shipping policy");
   });
 });

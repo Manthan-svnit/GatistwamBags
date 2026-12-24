@@ -11,11 +11,14 @@ import { ProductCarousel } from "@/components/shop/product-carousel";
 import { SectionHeader } from "@/components/shop/section-header";
 import { collectionBanners, heroSlides, story, trustItems, whyItems } from "@/config/home";
 import { catalog } from "@/lib/catalog";
+import { buildOrganizationJsonLd, buildWebSiteJsonLd, serializeJsonLd } from "@/lib/seo/json-ld";
+import { getSiteUrl } from "@/lib/seo/site-url";
 
 export const metadata: Metadata = {
   title: { absolute: "Gatistwam | Handmade eco-friendly bags" },
   description:
     "Shop handmade tote bags, drawstring bags, jute bags, pouches and gift hampers from Gatistwam.",
+  alternates: { canonical: "/" },
 };
 
 export default async function HomePage() {
@@ -26,8 +29,20 @@ export default async function HomePage() {
     catalog.getTestimonials(3),
   ]);
 
+  const siteUrl = getSiteUrl();
+  const organizationJsonLd = buildOrganizationJsonLd({ siteUrl });
+  const webSiteJsonLd = buildWebSiteJsonLd({ siteUrl });
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(webSiteJsonLd) }}
+      />
       <h1 className="sr-only">Gatistwam: handmade eco-friendly bags</h1>
 
       <HeroSlider slides={heroSlides} />

@@ -4,7 +4,7 @@ import FaqPage, { metadata } from "./page";
 
 describe("faq/page", () => {
   it("exports canonical metadata and renders FAQ heading", () => {
-    expect(metadata.title).toBe("Frequently asked questions | Gatistwam");
+    expect(metadata.title).toBe("Frequently asked questions");
     expect(metadata.alternates?.canonical).toBe("/faq");
 
     render(<FaqPage />);

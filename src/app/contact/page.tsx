@@ -6,7 +6,7 @@ import { Section } from "@/components/layout/section";
 import { ContactCards } from "@/components/shop/contact-cards";
 
 export const metadata: Metadata = {
-  title: "Contact us | Gatistwam",
+  title: "Contact us",
   description: "We are happy to help with orders, gifting and custom requests.",
   alternates: { canonical: "/contact" },
 };

@@ -8,7 +8,7 @@ import { ListingContainer } from "@/components/layout/listing-container";
 import { catalog, parseListingParams, type RawSearchParams } from "@/lib/catalog";
 
 export const metadata: Metadata = {
-  title: "Search | Gatistwam",
+  title: "Search",
   robots: { index: false, follow: true },
 };
 

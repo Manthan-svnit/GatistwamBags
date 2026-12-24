@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { faqGroups } from "@/config/faq";
 
 export const metadata: Metadata = {
-  title: "Frequently asked questions | Gatistwam",
+  title: "Frequently asked questions",
   description: "Answers about orders, payments, delivery, returns, and caring for handmade bags.",
   alternates: { canonical: "/faq" },
 };

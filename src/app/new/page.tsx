@@ -5,7 +5,7 @@ import { ListingSkeleton } from "@/components/shop/listing-skeleton";
 import type { RawSearchParams } from "@/lib/catalog";
 
 export const metadata: Metadata = {
-  title: "New arrivals | Gatistwam",
+  title: "New arrivals",
   description: "Our latest handmade bags.",
   alternates: { canonical: "/new" },
 };

@@ -4,7 +4,7 @@ import AccountPage, { metadata } from "./page";
 
 describe("account/page", () => {
   it("exports noindex metadata and renders account coming soon message", () => {
-    expect(metadata.title).toBe("Your account | Gatistwam");
+    expect(metadata.title).toBe("Your account");
     expect(metadata.alternates?.canonical).toBe("/account");
     expect(metadata.robots).toEqual({ index: false, follow: false });
 

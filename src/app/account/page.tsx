@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {
-  title: "Your account | Gatistwam",
+  title: "Your account",
   description: "Customer accounts and order tracking are coming soon.",
   alternates: { canonical: "/account" },
   robots: { index: false, follow: false },

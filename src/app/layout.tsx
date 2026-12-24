@@ -7,7 +7,8 @@ import { FloatingButtons } from "@/components/layout/floating-buttons";
 import { Footer } from "@/components/layout/footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Toaster } from "@/components/ui/sonner";
-import { env } from "@/lib/env";
+import { seoConfig } from "@/config/seo";
+import { getSiteUrl, isIndexableSite } from "@/lib/seo/site-url";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -23,10 +24,26 @@ const jost = Jost({
   variable: "--font-jost",
 });
 
+const siteUrl = getSiteUrl();
+const indexable = isIndexableSite();
+
 export const metadata: Metadata = {
-  metadataBase: new URL(env.NEXT_PUBLIC_SITE_URL),
-  title: "Gatistwam",
-  description: "Handmade eco-friendly bags",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: seoConfig.defaultTitle,
+    template: seoConfig.titleTemplate,
+  },
+  description: seoConfig.defaultDescription,
+  openGraph: {
+    siteName: "Gatistwam",
+    locale: seoConfig.locale,
+    type: "website",
+    ...(seoConfig.defaultOgImage ? { images: [seoConfig.defaultOgImage] } : {}),
+  },
+  twitter: {
+    card: seoConfig.defaultOgImage ? "summary_large_image" : "summary",
+  },
+  ...(indexable ? {} : { robots: { index: false, follow: false } }),
 };
 
 export const viewport: Viewport = {

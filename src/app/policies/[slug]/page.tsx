@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: PolicyRouteProps): Promise<Me
   }
 
   return {
-    title: `${policy.title} | Gatistwam`,
+    title: policy.title,
     description: policy.description,
     alternates: { canonical: `/policies/${policy.slug}` },
   };

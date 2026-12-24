@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { CatalogListing } from "@/components/shop/catalog-listing";
 import { ListingSkeleton } from "@/components/shop/listing-skeleton";
 import { catalog, type RawSearchParams } from "@/lib/catalog";
+import { buildBreadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/json-ld";
+import { getSiteUrl } from "@/lib/seo/site-url";
 
 interface CollectionPageProps {
   params: Promise<{ slug: string }>;
@@ -30,7 +32,7 @@ export async function generateMetadata({
 
   if (slug === "all") {
     return {
-      title: `${ALL_COLLECTION.name} | Gatistwam`,
+      title: ALL_COLLECTION.name,
       description: ALL_COLLECTION.description,
       alternates: { canonical: "/collections/all" },
     };
@@ -42,7 +44,7 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${category.name} | Gatistwam`,
+    title: category.name,
     description: category.description,
     alternates: { canonical: `/collections/${category.slug}` },
   };
@@ -51,18 +53,34 @@ export async function generateMetadata({
 async function CollectionContent({ params, searchParams }: CollectionPageProps) {
   const { slug } = await params;
 
+  const siteUrl = getSiteUrl();
+
   if (slug === "all") {
+    const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+      [
+        { name: "Home", path: "/" },
+        { name: ALL_COLLECTION.name, path: "/collections/all" },
+      ],
+      siteUrl,
+    );
+
     return (
-      <CatalogListing
-        basePath="/collections/all"
-        heading={ALL_COLLECTION.name}
-        description={ALL_COLLECTION.description}
-        breadcrumbs={[{ label: "Home", href: "/" }, { label: ALL_COLLECTION.name }]}
-        scope={{}}
-        searchParams={searchParams}
-        defaultSort="featured"
-        currentKey="all"
-      />
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+        />
+        <CatalogListing
+          basePath="/collections/all"
+          heading={ALL_COLLECTION.name}
+          description={ALL_COLLECTION.description}
+          breadcrumbs={[{ label: "Home", href: "/" }, { label: ALL_COLLECTION.name }]}
+          scope={{}}
+          searchParams={searchParams}
+          defaultSort="featured"
+          currentKey="all"
+        />
+      </>
     );
   }
 
@@ -71,18 +89,32 @@ async function CollectionContent({ params, searchParams }: CollectionPageProps) 
     notFound();
   }
 
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd(
+    [
+      { name: "Home", path: "/" },
+      { name: category.name, path: `/collections/${category.slug}` },
+    ],
+    siteUrl,
+  );
+
   return (
-    <CatalogListing
-      basePath={`/collections/${category.slug}`}
-      heading={category.name}
-      description={category.description}
-      breadcrumbs={[{ label: "Home", href: "/" }, { label: category.name }]}
-      scope={{ categorySlug: category.slug }}
-      searchParams={searchParams}
-      defaultSort="featured"
-      heroImage={{ src: category.image, alt: category.name }}
-      currentKey={category.slug}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
+      />
+      <CatalogListing
+        basePath={`/collections/${category.slug}`}
+        heading={category.name}
+        description={category.description}
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: category.name }]}
+        scope={{ categorySlug: category.slug }}
+        searchParams={searchParams}
+        defaultSort="featured"
+        heroImage={{ src: category.image, alt: category.name }}
+        currentKey={category.slug}
+      />
+    </>
   );
 }
 

@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const firstImage = product.images[0];
 
   return {
-    title: `${product.name} | Gatistwam`,
+    title: product.name,
     description: product.shortDescription,
     alternates: { canonical: `/products/${slug}` },
     openGraph: {
