@@ -83,12 +83,12 @@ describe("checkout page", () => {
       />,
     );
 
-    expect(await screen.findByText("Payment coming soon")).toBeInTheDocument();
+    expect(await screen.findByText("How ordering works")).toBeInTheDocument();
+    expect(screen.getByText(/contact you to confirm the order and arrange payment/i)).toBeInTheDocument();
+    expect(screen.queryByText(/payment coming soon/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText("Full name")).toHaveValue("Aditi Rao");
     expect(screen.getByText(/Shipping fee has not been configured/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Place pending order/i }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Place order" })).toBeDisabled();
     expectBasicA11y(container);
   });
 
@@ -105,7 +105,7 @@ describe("checkout page", () => {
           state: "",
           pinCode: "",
         }}
-        shippingFeePaise={6000}
+        shippingFeePaise={9900}
         checkoutEnabled={false}
         isSupabaseMode={true}
         isSignedIn={false}
@@ -113,6 +113,6 @@ describe("checkout page", () => {
     );
 
     expect(await screen.findByText(/currently disabled on the live site/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Checkout coming soon" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Checkout unavailable" })).toBeDisabled();
   });
 });

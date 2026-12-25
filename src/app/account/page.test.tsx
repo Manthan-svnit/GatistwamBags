@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountPanel } from "@/components/account/account-panel";
+import type { CustomerOrderSummary } from "@/lib/admin/orders";
 import type { CustomerProfile } from "@/lib/auth/profile";
 import type { AccountSessionStatus } from "@/lib/auth/require-admin";
 import { expectBasicA11y } from "@/test/a11y";
@@ -12,6 +13,7 @@ const getCurrentAccountSession = vi.fn<() => Promise<AccountSessionStatus>>();
 const getCurrentUserProfile = vi.fn<
   (userId: string, fallbackName?: string | null) => Promise<CustomerProfile>
 >();
+const getCurrentCustomerOrders = vi.fn<(userId: string) => Promise<CustomerOrderSummary[]>>();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
@@ -21,6 +23,7 @@ vi.mock("@/lib/auth/require-admin", () => ({
   getCurrentAccountSession: () => getCurrentAccountSession(),
   getCurrentUserProfile: (userId: string, fallbackName?: string | null) =>
     getCurrentUserProfile(userId, fallbackName),
+  getCurrentCustomerOrders: (userId: string) => getCurrentCustomerOrders(userId),
 }));
 
 vi.mock("@/lib/auth/actions", () => ({
@@ -48,6 +51,30 @@ describe("account pages", () => {
       state: "Gujarat",
       pinCode: "380001",
     }));
+    getCurrentCustomerOrders.mockResolvedValue([
+      {
+        id: "ord-1",
+        orderNumber: "GTW-ABCD1234",
+        status: "pending",
+        paymentStatus: "unpaid",
+        subtotalPaise: 50000,
+        shippingPaise: 9900,
+        totalPaise: 59900,
+        createdAt: "2026-12-25T10:00:00.000Z",
+        items: [
+          {
+            id: "item-1",
+            productName: "Royal X bag",
+            productSlug: "royal-x-bag",
+            variantLabel: "Green",
+            sku: "RX-1",
+            unitPricePaise: 50000,
+            quantity: 1,
+            lineTotalPaise: 50000,
+          },
+        ],
+      },
+    ]);
   });
 
   it("exports noindex metadata on /account, forgot-password, and reset-password", () => {
@@ -91,6 +118,8 @@ describe("account pages", () => {
     expect(screen.getByText("Customer")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Admin panel" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+    expect(screen.getByText("GTW-ABCD1234")).toBeInTheDocument();
+    expect(screen.getByText("Unpaid")).toBeInTheDocument();
     expectBasicA11y(container);
 
     fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));

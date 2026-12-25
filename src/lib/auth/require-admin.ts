@@ -1,4 +1,9 @@
 import { redirect } from "next/navigation";
+import {
+  listCustomerOwnOrders,
+  type CustomerOrderSummary,
+  type OrdersDbClient,
+} from "@/lib/admin/orders";
 import { loadUserProfile, type CustomerProfile, type ProfileDbClient } from "./profile";
 import { getSafeRedirectPath } from "./safe-redirect";
 import { createSupabaseServerClient } from "./supabase-server";
@@ -146,6 +151,11 @@ export async function getCurrentUserProfile(
 ): Promise<CustomerProfile> {
   const supabase = await createSupabaseServerClient();
   return loadUserProfile(supabase as unknown as ProfileDbClient, userId, fallbackName);
+}
+
+export async function getCurrentCustomerOrders(userId: string): Promise<CustomerOrderSummary[]> {
+  const supabase = await createSupabaseServerClient();
+  return listCustomerOwnOrders(supabase as unknown as OrdersDbClient, userId);
 }
 
 export async function getCurrentAuthStatus(): Promise<AdminAccessResult> {

@@ -48,6 +48,9 @@ export default async function AdminDashboardPage() {
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button asChild>
+            <Link href="/admin/orders">Manage orders</Link>
+          </Button>
+          <Button asChild variant="outline">
             <Link href="/admin/products">Manage products</Link>
           </Button>
           <Button asChild variant="outline">

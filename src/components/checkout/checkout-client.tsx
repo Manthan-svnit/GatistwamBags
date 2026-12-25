@@ -141,7 +141,7 @@ export function CheckoutClient({
         </div>
         <div className="space-y-2">
           <h2 className="font-heading text-2xl font-bold text-primary">
-            Order saved (payment pending)
+            Order request received
           </h2>
           <p className="text-sm text-muted-foreground">
             Order number:{" "}
@@ -150,8 +150,8 @@ export function CheckoutClient({
             </span>
           </p>
           <p className="text-sm text-muted-foreground">
-            Online payment is coming soon. We have saved your order details without charging you or
-            reducing stock yet.
+            We will contact you shortly to confirm your order and arrange payment. No money has been
+            charged yet.
           </p>
         </div>
 
@@ -224,11 +224,11 @@ export function CheckoutClient({
       >
         <Info className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
         <div className="space-y-1">
-          <p className="font-semibold">Payment coming soon</p>
+          <p className="font-semibold">How ordering works</p>
           <p className="text-muted-foreground">
             {checkoutEnabled
-              ? "Orders submitted here are saved as pending payment. No money is charged and stock is not reduced yet."
-              : "Checkout is currently disabled on the live site while online payment is being set up."}
+              ? "After you place your order, our team will contact you to confirm the order and arrange payment."
+              : "Checkout is currently disabled on the live site. Once enabled, our team will contact you to confirm your order and arrange payment."}
           </p>
         </div>
       </div>
@@ -480,7 +480,7 @@ export function CheckoutClient({
           )}
 
           <Button type="submit" size="lg" className="w-full" loading={isPending} disabled={!canPlaceOrder}>
-            {checkoutEnabled ? "Place pending order (payment coming soon)" : "Checkout coming soon"}
+            {checkoutEnabled ? "Place order" : "Checkout unavailable"}
           </Button>
 
           <p className="text-center text-xs text-muted-foreground">

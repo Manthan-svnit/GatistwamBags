@@ -154,7 +154,7 @@ export async function createPendingOrderViaRpc(
     order: {
       orderId: row.order_id,
       orderNumber: row.order_number,
-      status: row.status ?? "pending_payment",
+      status: row.status ?? "pending",
       subtotalPaise: row.subtotal_paise ?? 0,
       shippingPaise: row.shipping_paise ?? 0,
       totalPaise: row.total_paise,

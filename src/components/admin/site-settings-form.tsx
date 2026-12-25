@@ -147,7 +147,7 @@ export function SiteSettingsForm({ initialValues }: SiteSettingsFormProps) {
               inputMode="decimal"
               value={values.shipping_fee_rupees}
               onChange={(e) => update("shipping_fee_rupees", e.target.value)}
-              placeholder="e.g. 60.00"
+              placeholder="99.00"
             />
           )}
         </FormField>

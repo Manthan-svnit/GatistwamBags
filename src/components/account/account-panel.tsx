@@ -1,9 +1,14 @@
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { CustomerAuthForm } from "@/components/account/customer-auth-form";
+import { CustomerOrdersList } from "@/components/account/customer-orders-list";
 import { ProfileCard } from "@/components/account/profile-card";
 import { Button } from "@/components/ui/button";
-import { getCurrentAccountSession, getCurrentUserProfile } from "@/lib/auth/require-admin";
+import {
+  getCurrentAccountSession,
+  getCurrentCustomerOrders,
+  getCurrentUserProfile,
+} from "@/lib/auth/require-admin";
 import { env } from "@/lib/env";
 
 export interface AccountPanelProps {
@@ -45,9 +50,12 @@ export async function AccountPanel({ searchParams }: AccountPanelProps) {
   const errorParam = readFirst(params.error);
   const messageParam = readFirst(params.message);
   const session = await getCurrentAccountSession();
-  const profile = session.user
-    ? await getCurrentUserProfile(session.user.userId, session.user.fullName)
-    : null;
+  const [profile, orders] = session.user
+    ? await Promise.all([
+        getCurrentUserProfile(session.user.userId, session.user.fullName),
+        getCurrentCustomerOrders(session.user.userId),
+      ])
+    : [null, []];
 
   const whatsappNumber = env.NEXT_PUBLIC_WHATSAPP_NUMBER;
   const whatsappHref = whatsappNumber
@@ -60,12 +68,15 @@ export async function AccountPanel({ searchParams }: AccountPanelProps) {
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       {session.user && profile ? (
-        <ProfileCard
-          email={session.user.email}
-          initialProfile={profile}
-          adminRole={session.admin?.role ?? null}
-          initialMessage={initialMessage}
-        />
+        <>
+          <ProfileCard
+            email={session.user.email}
+            initialProfile={profile}
+            adminRole={session.admin?.role ?? null}
+            initialMessage={initialMessage}
+          />
+          <CustomerOrdersList orders={orders} />
+        </>
       ) : (
         <section className="space-y-6 rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="space-y-1.5 text-center">

@@ -9,7 +9,7 @@ import { readCatalogSource } from "@/lib/server-env";
 
 export const metadata: Metadata = {
   title: "Checkout",
-  description: "Review your order details. Online payment is coming soon.",
+  description: "Place your order request and we will contact you to confirm and arrange payment.",
   alternates: { canonical: "/checkout" },
   robots: { index: false, follow: false },
 };
@@ -55,7 +55,7 @@ export default async function CheckoutPage() {
     <div>
       <PageHeader
         title="Checkout"
-        description="Payment coming soon — orders are saved as pending payment."
+        description="We will contact you after you place your order to confirm availability and arrange payment."
         breadcrumbs={[
           { label: "Home", href: "/" },
           { label: "Cart", href: "/cart" },
