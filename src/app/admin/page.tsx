@@ -41,11 +41,16 @@ export default async function AdminDashboardPage() {
       </header>
 
       <section className="rounded-lg border border-border bg-card p-6">
-        <h2 className="font-heading text-lg font-semibold text-primary">Welcome</h2>
+        <h2 className="font-heading text-lg font-semibold text-primary">Manage store</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          You are signed in as an authorized administrator. Product, category, review, and content
-          management tools will be added here in upcoming steps.
+          You are signed in as an authorized administrator. Product, review, and content tools will
+          be added in upcoming steps.
         </p>
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button asChild>
+            <Link href="/admin/categories">Manage categories</Link>
+          </Button>
+        </div>
       </section>
     </div>
   );
