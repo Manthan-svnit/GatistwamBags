@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+const cookieGetMock = vi.fn<(name: string) => { value: string } | undefined>(() => undefined);
+
 const exchangeCodeForSession = vi.fn();
 const signOut = vi.fn();
 const getUser = vi.fn();
 const maybeSingle = vi.fn();
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: (name: string) => cookieGetMock(name) }),
+}));
 
 vi.mock("@/lib/auth/supabase-server", () => ({
   createSupabaseRouteClient: async () => ({
@@ -102,5 +108,35 @@ describe("GET /auth/callback", () => {
     );
     expect(signOut).not.toHaveBeenCalled();
     expect(response.headers.get("location")).toBe("https://gatistwam.in/account");
+  });
+
+  it("reads next destination from gtw_auth_next cookie, clears it, and surfaces OAuth errors", async () => {
+    cookieGetMock.mockImplementation((name) =>
+      name === "gtw_auth_next" ? { value: "/account" } : undefined,
+    );
+    exchangeCodeForSession.mockResolvedValue({ error: null });
+    getUser.mockResolvedValue({ data: { user: { id: "u-admin" } }, error: null });
+    maybeSingle.mockResolvedValue({
+      data: { user_id: "u-admin", email: "owner@gatistwam.in", role: "owner" },
+      error: null,
+    });
+
+    const { GET } = await import("./route");
+    const okRes = await GET(new Request("http://localhost:3000/auth/callback?code=abc"));
+    expect(okRes.headers.get("location")).toBe("http://localhost:3000/account");
+    expect(okRes.headers.get("set-cookie")).toContain("gtw_auth_next=;");
+
+    const deniedRes = await GET(
+      new Request("http://localhost:3000/auth/callback?error=access_denied"),
+    );
+    expect(deniedRes.headers.get("location")).toBe(
+      "http://localhost:3000/account?error=access_denied",
+    );
+
+    exchangeCodeForSession.mockResolvedValue({ error: { message: "pkce verifier missing" } });
+    const exchangeFailRes = await GET(new Request("http://localhost:3000/auth/callback?code=bad"));
+    expect(exchangeFailRes.headers.get("location")).toBe(
+      "http://localhost:3000/account?error=exchange_failed",
+    );
   });
 });

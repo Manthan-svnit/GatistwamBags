@@ -19,6 +19,10 @@ function getErrorCopy(code: string | undefined): string | undefined {
   switch (code) {
     case "not_authorized":
       return "This account is not authorized to access the admin panel.";
+    case "access_denied":
+      return "Google sign-in was cancelled. Please try again.";
+    case "exchange_failed":
+      return "Could not complete Google sign-in. Please ensure cookies are enabled and try again.";
     case "oauth_failed":
       return "Google sign-in could not be completed. Please try again.";
     case "auth_error":

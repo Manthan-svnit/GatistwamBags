@@ -1,8 +1,10 @@
 "use server";
 
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getSiteUrl } from "@/lib/seo/site-url";
+import { AUTH_NEXT_COOKIE, resolveOAuthOrigin } from "./request-origin";
 import { checkAdminAccess, type AuthAdminClient } from "./require-admin";
 import { getSafeRedirectPath } from "./safe-redirect";
 import { createSupabaseRouteClient } from "./supabase-server";
@@ -67,7 +69,19 @@ export async function signInWithGoogleAction(formData: FormData): Promise<void> 
   const rawNext = typeof nextField === "string" ? nextField : undefined;
   const safeNext = getSafeRedirectPath(rawNext, "/admin");
   const errorBase = safeNext === "/account" ? "/account" : "/admin/login";
-  const callbackUrl = `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(safeNext)}`;
+
+  const headerStore = await headers();
+  const origin = resolveOAuthOrigin(headerStore, getSiteUrl());
+  const callbackUrl = `${origin}/auth/callback`;
+
+  const cookieStore = await cookies();
+  cookieStore.set(AUTH_NEXT_COOKIE, safeNext, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/auth/callback",
+    maxAge: 600,
+    secure: origin.startsWith("https://"),
+  });
 
   const supabase = await createSupabaseRouteClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -78,6 +92,9 @@ export async function signInWithGoogleAction(formData: FormData): Promise<void> 
   });
 
   if (error || !data.url || !(data.url.startsWith("https://") || data.url.startsWith("http://"))) {
+    if (error) {
+      console.error("Google OAuth initiation failed:", error.message);
+    }
     redirect(`${errorBase}?error=oauth_failed`);
   }
 

@@ -1,32 +1,56 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
+import { AUTH_NEXT_COOKIE, resolveOAuthOrigin } from "@/lib/auth/request-origin";
 import { checkAdminAccess, type AuthAdminClient } from "@/lib/auth/require-admin";
 import { getSafeRedirectPath } from "@/lib/auth/safe-redirect";
 import { createSupabaseRouteClient } from "@/lib/auth/supabase-server";
 
+function redirectClearingNext(target: URL): NextResponse {
+  const response = NextResponse.redirect(target);
+  response.cookies.set(AUTH_NEXT_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/auth/callback",
+    maxAge: 0,
+    secure: target.protocol === "https:",
+  });
+  return response;
+}
+
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  const origin = url.origin;
+  const origin = resolveOAuthOrigin(request.headers, url.origin);
   const code = url.searchParams.get("code");
-  const safeNext = getSafeRedirectPath(url.searchParams.get("next"), "/admin");
+  const oauthError = url.searchParams.get("error");
+
+  const cookieStore = await cookies();
+  const rawNext = url.searchParams.get("next") ?? cookieStore.get(AUTH_NEXT_COOKIE)?.value;
+  const safeNext = getSafeRedirectPath(rawNext, "/admin");
   const errorBase = safeNext === "/account" ? "/account" : "/admin/login";
 
+  if (oauthError) {
+    const errorCode = oauthError === "access_denied" ? "access_denied" : "oauth_failed";
+    return redirectClearingNext(new URL(`${errorBase}?error=${errorCode}`, origin));
+  }
+
   if (!code) {
-    return NextResponse.redirect(new URL(`${errorBase}?error=oauth_failed`, origin));
+    return redirectClearingNext(new URL(`${errorBase}?error=oauth_failed`, origin));
   }
 
   const supabase = await createSupabaseRouteClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
-    return NextResponse.redirect(new URL(`${errorBase}?error=oauth_failed`, origin));
+    console.error("OAuth code exchange failed:", error.message);
+    return redirectClearingNext(new URL(`${errorBase}?error=exchange_failed`, origin));
   }
 
   const access = await checkAdminAccess(supabase as unknown as AuthAdminClient);
   if (!access.ok) {
     await supabase.auth.signOut();
     const errorCode = access.reason === "forbidden" ? "not_authorized" : "auth_error";
-    return NextResponse.redirect(new URL(`${errorBase}?error=${errorCode}`, origin));
+    return redirectClearingNext(new URL(`${errorBase}?error=${errorCode}`, origin));
   }
 
-  return NextResponse.redirect(new URL(safeNext, origin));
+  return redirectClearingNext(new URL(safeNext, origin));
 }

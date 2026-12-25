@@ -4,11 +4,19 @@ const redirectMock = vi.fn((url: string) => {
   throw new Error(`NEXT_REDIRECT:${url}`);
 });
 
+const cookieSetMock = vi.fn();
+const headerGetMock = vi.fn<(name: string) => string | null>(() => null);
+
 const signInWithPassword = vi.fn();
 const signInWithOAuth = vi.fn();
 const signOut = vi.fn();
 const getUser = vi.fn();
 const maybeSingle = vi.fn();
+
+vi.mock("next/headers", () => ({
+  headers: async () => ({ get: (name: string) => headerGetMock(name) }),
+  cookies: async () => ({ set: cookieSetMock, get: () => undefined }),
+}));
 
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => redirectMock(url),
@@ -84,6 +92,60 @@ describe("auth actions", () => {
 
     await expect(signInWithGoogleAction(fd)).rejects.toThrow(
       "NEXT_REDIRECT:/account?error=oauth_failed",
+    );
+  });
+
+  it("uses localhost origin with clean /auth/callback and cookie when initiated locally", async () => {
+    headerGetMock.mockImplementation((name) =>
+      name === "origin" ? "http://localhost:3000" : null,
+    );
+    signInWithOAuth.mockResolvedValue({
+      data: { url: "https://example.supabase.co/auth/v1/authorize" },
+      error: null,
+    });
+
+    const { signInWithGoogleAction } = await import("./actions");
+    const fd = new FormData();
+    fd.set("next", "/account");
+
+    await expect(signInWithGoogleAction(fd)).rejects.toThrow(
+      "NEXT_REDIRECT:https://example.supabase.co/auth/v1/authorize",
+    );
+    expect(signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: "http://localhost:3000/auth/callback" },
+    });
+    expect(cookieSetMock).toHaveBeenCalledWith(
+      "gtw_auth_next",
+      "/account",
+      expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/auth/callback", secure: false }),
+    );
+  });
+
+  it("falls back to NEXT_PUBLIC_SITE_URL when origin header is untrusted", async () => {
+    headerGetMock.mockImplementation((name) =>
+      name === "origin" ? "https://evil.com" : null,
+    );
+    signInWithOAuth.mockResolvedValue({
+      data: { url: "https://example.supabase.co/auth/v1/authorize" },
+      error: null,
+    });
+
+    const { signInWithGoogleAction } = await import("./actions");
+    const fd = new FormData();
+    fd.set("next", "/admin");
+
+    await expect(signInWithGoogleAction(fd)).rejects.toThrow(
+      "NEXT_REDIRECT:https://example.supabase.co/auth/v1/authorize",
+    );
+    expect(signInWithOAuth).toHaveBeenCalledWith({
+      provider: "google",
+      options: { redirectTo: "https://gatistwam.in/auth/callback" },
+    });
+    expect(cookieSetMock).toHaveBeenCalledWith(
+      "gtw_auth_next",
+      "/admin",
+      expect.objectContaining({ secure: true }),
     );
   });
 
