@@ -45,6 +45,26 @@ export function getSupabaseAuthEnv(
   });
 }
 
+const cloudinaryConfigSchema = z.object({
+  CLOUDINARY_CLOUD_NAME: z.string().trim().min(1, "CLOUDINARY_CLOUD_NAME is required"),
+  CLOUDINARY_API_KEY: z.string().trim().min(1, "CLOUDINARY_API_KEY is required"),
+  CLOUDINARY_API_SECRET: z.string().trim().min(1, "CLOUDINARY_API_SECRET is required"),
+});
+
+export function getCloudinaryEnv(
+  sourceEnv: Record<string, string | undefined> = process.env,
+): {
+  CLOUDINARY_CLOUD_NAME: string;
+  CLOUDINARY_API_KEY: string;
+  CLOUDINARY_API_SECRET: string;
+} {
+  return cloudinaryConfigSchema.parse({
+    CLOUDINARY_CLOUD_NAME: sourceEnv.CLOUDINARY_CLOUD_NAME,
+    CLOUDINARY_API_KEY: sourceEnv.CLOUDINARY_API_KEY,
+    CLOUDINARY_API_SECRET: sourceEnv.CLOUDINARY_API_SECRET,
+  });
+}
+
 export function getServerEnv(sourceEnv: Record<string, string | undefined> = process.env): ServerEnv {
   const mode = readCatalogSource(sourceEnv);
 

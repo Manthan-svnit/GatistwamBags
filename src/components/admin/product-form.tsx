@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Power, PowerOff } from "lucide-react";
@@ -430,36 +429,15 @@ export function ProductForm({ product, categories }: ProductFormProps) {
         </div>
       </section>
 
-      {/* Existing images (read-only) */}
-      <section className="space-y-3 rounded-lg border border-border bg-card p-5">
-        <div className="space-y-1">
-          <h2 className="font-heading text-lg font-semibold text-primary">Photos (read-only)</h2>
-          <p className="text-xs text-muted-foreground">
-            Image upload arrives in a future step. Saving this product keeps existing photos
-            untouched.
+      {/* New product photo note (existing products use ProductImagesManager on the page) */}
+      {!product && (
+        <section className="space-y-1 rounded-lg border border-border bg-card p-5">
+          <h2 className="font-heading text-lg font-semibold text-primary">Product photos</h2>
+          <p className="text-sm text-muted-foreground">
+            Save this product first to upload, reorder, and manage photos.
           </p>
-        </div>
-        {product && product.images.length > 0 ? (
-          <ul className="flex flex-wrap gap-3">
-            {product.images.map((image) => (
-              <li
-                key={image.id}
-                className="relative size-20 overflow-hidden rounded-md border border-border bg-muted"
-              >
-                <Image
-                  src={image.url}
-                  alt={image.alt}
-                  fill
-                  sizes="80px"
-                  className="object-cover"
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">No photos attached yet.</p>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* Variants */}
       <section className="space-y-4 rounded-lg border border-border bg-card p-5">

@@ -9,8 +9,10 @@ import {
   Eye,
   EyeOff,
   Folder,
+  ImagePlus,
   Pencil,
   Plus,
+  RotateCcw,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -38,6 +40,7 @@ import {
   toggleCategoryVisibilityAction,
   updateCategoryAction,
 } from "@/lib/admin/category-actions";
+import { uploadImageDirectToCloudinary } from "@/lib/admin/upload-client";
 
 export interface CategoriesManagerProps {
   categories: AdminCategory[];
@@ -86,6 +89,34 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
   const [formError, setFormError] = React.useState<string | null>(null);
 
   const [deleteTarget, setDeleteTarget] = React.useState<AdminCategory | null>(null);
+  const categoryFileInputRef = React.useRef<HTMLInputElement>(null);
+  const [catUploadProgress, setCatUploadProgress] = React.useState<number | null>(null);
+  const [catUploadError, setCatUploadError] = React.useState<string | null>(null);
+  const [catLastFile, setCatLastFile] = React.useState<File | null>(null);
+  const [showPasteUrl, setShowPasteUrl] = React.useState(false);
+
+  const runCategoryUpload = async (file: File) => {
+    setCatLastFile(file);
+    setCatUploadError(null);
+    setCatUploadProgress(0);
+
+    const uploaded = await uploadImageDirectToCloudinary({
+      file,
+      folder: "gatistwam/categories",
+      onProgress: (percent) => setCatUploadProgress(percent),
+    });
+
+    if (!uploaded.ok) {
+      setCatUploadProgress(null);
+      setCatUploadError(uploaded.error);
+      return;
+    }
+
+    setDraft((prev) => ({ ...prev, imageUrl: uploaded.result.url }));
+    setCatUploadProgress(null);
+    setCatLastFile(null);
+    toast.success("Category image uploaded.");
+  };
 
   const slugChanged = Boolean(editing && draft.slug.trim() !== "" && draft.slug.trim() !== editing.slug);
 
@@ -95,6 +126,10 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
     setDraft(emptyDraft(categories.length));
     setFieldErrors({});
     setFormError(null);
+    setCatUploadError(null);
+    setCatUploadProgress(null);
+    setCatLastFile(null);
+    setShowPasteUrl(false);
     setFormOpen(true);
   };
 
@@ -104,6 +139,10 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
     setDraft(draftFromCategory(category));
     setFieldErrors({});
     setFormError(null);
+    setCatUploadError(null);
+    setCatUploadProgress(null);
+    setCatLastFile(null);
+    setShowPasteUrl(false);
     setFormOpen(true);
   };
 
@@ -405,24 +444,128 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
               )}
             </FormField>
 
-            <FormField
-              label="Cloudinary image URL"
-              htmlFor="category-image-url"
-              hint="Optional. Paste an https://res.cloudinary.com/.../image/upload/... link."
-              error={fieldErrors.imageUrl}
-            >
-              {(controlProps) => (
-                <Input
-                  {...controlProps}
-                  type="url"
-                  value={draft.imageUrl}
-                  onChange={(event) =>
-                    setDraft((prev) => ({ ...prev, imageUrl: event.target.value }))
-                  }
-                  placeholder="https://res.cloudinary.com/..."
-                />
+            <div className="space-y-3 rounded-md border border-border bg-background p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-sm font-medium text-foreground">Category image</span>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={categoryFileInputRef}
+                    id="category-image-file"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void runCategoryUpload(file);
+                    }}
+                    className="sr-only"
+                    aria-label="Upload category image"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={catUploadProgress !== null}
+                    onClick={() => categoryFileInputRef.current?.click()}
+                  >
+                    <ImagePlus className="size-4" aria-hidden="true" />
+                    <span>Upload image</span>
+                  </Button>
+                  {draft.imageUrl && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setDraft((prev) => ({ ...prev, imageUrl: "" }))}
+                    >
+                      Remove
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-xs text-muted-foreground">JPG, PNG, or WebP, max 10 MB.</p>
+
+              {draft.imageUrl && (
+                <div className="relative size-20 overflow-hidden rounded-md border border-border bg-muted">
+                  <Image
+                    src={draft.imageUrl}
+                    alt={draft.name || "Category preview"}
+                    fill
+                    sizes="80px"
+                    className="object-cover"
+                  />
+                </div>
               )}
-            </FormField>
+
+              {catUploadProgress !== null && (
+                <div className="space-y-1">
+                  <div
+                    role="progressbar"
+                    aria-valuenow={catUploadProgress}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Uploading category image"
+                    className="h-2 w-full overflow-hidden rounded-full bg-muted"
+                  >
+                    <div
+                      className="h-full bg-brand transition-all"
+                      style={{ width: `${catUploadProgress}%` }}
+                    />
+                  </div>
+                  <p className="text-xs text-muted-foreground">{catUploadProgress}%</p>
+                </div>
+              )}
+
+              {catUploadError && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2">
+                  <p role="alert" className="text-xs font-medium text-destructive">
+                    {catUploadError}
+                  </p>
+                  {catLastFile && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void runCategoryUpload(catLastFile)}
+                    >
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                      <span>Retry</span>
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              <button
+                type="button"
+                aria-expanded={showPasteUrl}
+                onClick={() => setShowPasteUrl((prev) => !prev)}
+                className="text-xs font-medium text-primary underline-offset-4 hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                {showPasteUrl ? "Hide paste URL field" : "Or paste a Cloudinary link"}
+              </button>
+
+              {showPasteUrl && (
+                <FormField
+                  label="Cloudinary image URL"
+                  htmlFor="category-image-url"
+                  hint="Fallback: https://res.cloudinary.com/.../image/upload/..."
+                  error={fieldErrors.imageUrl}
+                >
+                  {(controlProps) => (
+                    <Input
+                      {...controlProps}
+                      type="url"
+                      value={draft.imageUrl}
+                      onChange={(event) =>
+                        setDraft((prev) => ({ ...prev, imageUrl: event.target.value }))
+                      }
+                      placeholder="https://res.cloudinary.com/..."
+                    />
+                  )}
+                </FormField>
+              )}
+            </div>
 
             <FormField label="Sort order" htmlFor="category-sort-order" error={fieldErrors.sortOrder}>
               {(controlProps) => (
