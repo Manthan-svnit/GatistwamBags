@@ -200,7 +200,7 @@ export function ProductForm({ product, categories }: ProductFormProps) {
       )}
 
       {/* Basic details */}
-      <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+      <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
         <h2 className="font-heading text-lg font-semibold text-primary">Product details</h2>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -249,7 +249,7 @@ export function ProductForm({ product, categories }: ProductFormProps) {
                 className="rounded-md border border-warning bg-secondary px-3 py-2 text-xs font-medium text-foreground"
               >
                 Warning: this product is published. Changing the slug will break existing links to{" "}
-                <code>/products/{product.slug}</code>.
+                <code className="break-all">/products/{product.slug}</code>.
               </div>
             )}
           </div>
@@ -440,7 +440,7 @@ export function ProductForm({ product, categories }: ProductFormProps) {
       )}
 
       {/* Variants */}
-      <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+      <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-heading text-lg font-semibold text-primary">Variants</h2>
@@ -448,7 +448,7 @@ export function ProductForm({ product, categories }: ProductFormProps) {
               Enter prices in rupees (₹). Stored accurately as integer paise on the server.
             </p>
           </div>
-          <Button type="button" variant="outline" size="sm" onClick={addVariant}>
+          <Button type="button" variant="outline" onClick={addVariant}>
             <Plus className="size-4" aria-hidden="true" />
             <span>Add variant</span>
           </Button>
@@ -479,7 +479,6 @@ export function ProductForm({ product, categories }: ProductFormProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={() => updateVariant(variant.clientKey, { isActive: !variant.isActive })}
                 >
                   {variant.isActive ? (

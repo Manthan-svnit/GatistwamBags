@@ -195,7 +195,7 @@ export function Header({
             <Search className="size-5" aria-hidden="true" />
           </Button>
 
-          <Button asChild variant="ghost" size="icon" className="hidden lg:inline-flex">
+          <Button asChild variant="ghost" size="icon">
             <Link href="/account" aria-label="Account">
               <User className="size-5" aria-hidden="true" />
             </Link>

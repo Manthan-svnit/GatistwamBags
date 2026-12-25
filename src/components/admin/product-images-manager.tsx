@@ -217,7 +217,7 @@ export function ProductImagesManager({
   };
 
   return (
-    <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+    <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           <h2 className="font-heading text-lg font-semibold text-primary">Product photos</h2>
@@ -289,7 +289,6 @@ export function ProductImagesManager({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     onClick={() => void runUpload(item)}
                   >
                     <RotateCcw className="size-4" aria-hidden="true" />
@@ -298,7 +297,6 @@ export function ProductImagesManager({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
                     onClick={() =>
                       setQueue((prev) => prev.filter((q) => q.localId !== item.localId))
                     }
@@ -362,10 +360,9 @@ export function ProductImagesManager({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     disabled={isPending}
                     onClick={() => handleSaveAlt(image.id)}
-                    className="h-11 shrink-0"
+                    className="shrink-0"
                   >
                     Save alt
                   </Button>
@@ -376,7 +373,6 @@ export function ProductImagesManager({
                     <Button
                       type="button"
                       variant="outline"
-                      size="sm"
                       disabled={isPending}
                       onClick={() => setAsMain(index)}
                     >

@@ -34,6 +34,7 @@ export async function signInWithPasswordAction(
     };
   }
 
+  const safeNext = getSafeRedirectPath(parsed.data.next, "/admin");
   const supabase = await createSupabaseRouteClient();
   const { error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
@@ -48,18 +49,24 @@ export async function signInWithPasswordAction(
   if (!access.ok) {
     await supabase.auth.signOut();
     if (access.reason === "forbidden") {
-      return { error: "This account is not authorized to access the admin panel." };
+      return {
+        error:
+          safeNext === "/account"
+            ? "You've been signed out because this account doesn't have admin access yet. Customer accounts are coming soon."
+            : "This account is not authorized to access the admin panel.",
+      };
     }
     return { error: "Could not verify admin access. Please try again." };
   }
 
-  redirect(getSafeRedirectPath(parsed.data.next, "/admin"));
+  redirect(safeNext);
 }
 
 export async function signInWithGoogleAction(formData: FormData): Promise<void> {
   const nextField = formData.get("next");
   const rawNext = typeof nextField === "string" ? nextField : undefined;
   const safeNext = getSafeRedirectPath(rawNext, "/admin");
+  const errorBase = safeNext === "/account" ? "/account" : "/admin/login";
   const callbackUrl = `${getSiteUrl()}/auth/callback?next=${encodeURIComponent(safeNext)}`;
 
   const supabase = await createSupabaseRouteClient();
@@ -71,14 +78,19 @@ export async function signInWithGoogleAction(formData: FormData): Promise<void> 
   });
 
   if (error || !data.url || !(data.url.startsWith("https://") || data.url.startsWith("http://"))) {
-    redirect("/admin/login?error=oauth_failed");
+    redirect(`${errorBase}?error=oauth_failed`);
   }
 
   redirect(data.url);
 }
 
-export async function signOutAction(): Promise<void> {
+export async function signOutAction(formData?: FormData): Promise<void> {
+  const nextField = formData?.get("next");
+  const redirectTo = getSafeRedirectPath(
+    typeof nextField === "string" ? nextField : undefined,
+    "/admin/login",
+  );
   const supabase = await createSupabaseRouteClient();
   await supabase.auth.signOut();
-  redirect("/admin/login");
+  redirect(redirectTo);
 }

@@ -243,12 +243,15 @@ export function ProductsList({
                     </span>
                   </div>
 
-                  <p className="truncate font-mono text-xs text-muted-foreground">
-                    /products/{product.slug} · {formatPriceRange(product.minPricePaise, product.maxPricePaise)} ·{" "}
-                    {product.activeVariantCount}/{product.variantCount} active variants · Stock{" "}
-                    {product.totalStock} · {product.imageCount}{" "}
-                    {product.imageCount === 1 ? "photo" : "photos"}
-                  </p>
+                  <div className="space-y-0.5 text-xs text-muted-foreground">
+                    <p className="break-all font-mono">/products/{product.slug}</p>
+                    <p className="break-words">
+                      {formatPriceRange(product.minPricePaise, product.maxPricePaise)} ·{" "}
+                      {product.activeVariantCount}/{product.variantCount} active variants · Stock{" "}
+                      {product.totalStock} · {product.imageCount}{" "}
+                      {product.imageCount === 1 ? "photo" : "photos"}
+                    </p>
+                  </div>
                 </div>
               </div>
 

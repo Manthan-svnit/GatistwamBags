@@ -65,4 +65,42 @@ describe("GET /auth/callback", () => {
     expect(signOut).not.toHaveBeenCalled();
     expect(response.headers.get("location")).toBe("https://gatistwam.in/admin");
   });
+
+  it("returns /account login errors back to /account", async () => {
+    const { GET } = await import("./route");
+    const missingCodeRes = await GET(
+      new Request("https://gatistwam.in/auth/callback?next=/account"),
+    );
+    expect(missingCodeRes.headers.get("location")).toBe(
+      "https://gatistwam.in/account?error=oauth_failed",
+    );
+
+    exchangeCodeForSession.mockResolvedValue({ error: null });
+    getUser.mockResolvedValue({ data: { user: { id: "u-non-admin" } }, error: null });
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const forbiddenRes = await GET(
+      new Request("https://gatistwam.in/auth/callback?code=abc&next=/account"),
+    );
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(forbiddenRes.headers.get("location")).toBe(
+      "https://gatistwam.in/account?error=not_authorized",
+    );
+  });
+
+  it("redirects verified admins back to /account when next=/account", async () => {
+    exchangeCodeForSession.mockResolvedValue({ error: null });
+    getUser.mockResolvedValue({ data: { user: { id: "u-admin" } }, error: null });
+    maybeSingle.mockResolvedValue({
+      data: { user_id: "u-admin", email: "owner@gatistwam.in", role: "owner" },
+      error: null,
+    });
+
+    const { GET } = await import("./route");
+    const response = await GET(
+      new Request("https://gatistwam.in/auth/callback?code=abc&next=/account"),
+    );
+    expect(signOut).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe("https://gatistwam.in/account");
+  });
 });

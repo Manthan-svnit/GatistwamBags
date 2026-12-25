@@ -422,7 +422,7 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
                   className="rounded-md border border-warning bg-secondary px-3 py-2 text-xs font-medium text-foreground"
                 >
                   Warning: changing this slug will break existing links and search results pointing
-                  to <code>/collections/{editing.slug}</code>.
+                  to <code className="break-all">/collections/{editing.slug}</code>.
                 </div>
               )}
             </div>
@@ -464,7 +464,6 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
                     disabled={catUploadProgress !== null}
                     onClick={() => categoryFileInputRef.current?.click()}
                   >
@@ -475,7 +474,6 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
                       onClick={() => setDraft((prev) => ({ ...prev, imageUrl: "" }))}
                     >
                       Remove
@@ -526,7 +524,6 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
                     <Button
                       type="button"
                       variant="outline"
-                      size="sm"
                       onClick={() => void runCategoryUpload(catLastFile)}
                     >
                       <RotateCcw className="size-4" aria-hidden="true" />
@@ -540,7 +537,7 @@ export function CategoriesManager({ categories }: CategoriesManagerProps) {
                 type="button"
                 aria-expanded={showPasteUrl}
                 onClick={() => setShowPasteUrl((prev) => !prev)}
-                className="text-xs font-medium text-primary underline-offset-4 hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="inline-flex min-h-11 items-center rounded-sm text-xs font-medium text-primary underline-offset-4 hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 {showPasteUrl ? "Hide paste URL field" : "Or paste a Cloudinary link"}
               </button>

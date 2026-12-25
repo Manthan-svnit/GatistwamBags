@@ -73,9 +73,13 @@ export async function checkAdminAccess(client: AuthAdminClient): Promise<AdminAc
   };
 }
 
-export async function getCurrentAdmin(): Promise<AdminUser | null> {
+export async function getCurrentAuthStatus(): Promise<AdminAccessResult> {
   const supabase = await createSupabaseServerClient();
-  const result = await checkAdminAccess(supabase as unknown as AuthAdminClient);
+  return checkAdminAccess(supabase as unknown as AuthAdminClient);
+}
+
+export async function getCurrentAdmin(): Promise<AdminUser | null> {
+  const result = await getCurrentAuthStatus();
   return result.ok ? result.admin : null;
 }
 

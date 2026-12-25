@@ -58,7 +58,7 @@ async function AdminLoginContent({ searchParams }: AdminLoginPageProps) {
         <div className="pt-2 text-center">
           <Link
             href="/"
-            className="text-sm font-medium text-primary underline-offset-4 hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-medium text-primary underline-offset-4 hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           >
             Back to storefront
           </Link>

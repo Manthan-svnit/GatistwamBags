@@ -19,11 +19,11 @@ export default async function AdminDashboardPage() {
       <AdminSessionRefresh />
 
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <p className="text-xs font-semibold tracking-wider text-brand uppercase">Gatistwam</p>
           <h1 className="font-heading text-3xl font-bold text-primary">Admin dashboard</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <span>Signed in as {admin.email}</span>
+            <span className="break-all">Signed in as {admin.email}</span>
             <Badge variant="new">{admin.role}</Badge>
           </div>
         </div>

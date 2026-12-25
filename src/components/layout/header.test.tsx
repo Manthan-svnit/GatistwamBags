@@ -30,4 +30,13 @@ describe("Header", () => {
     expect(screen.getByText("9+")).toBeInTheDocument();
     expect(screen.getByText("12 items in cart")).toHaveClass("sr-only");
   });
+
+  it("renders a visible account link to /account with a 44px tap target on mobile and desktop", () => {
+    render(<Header navItems={testNavItems} />);
+
+    const accountLink = screen.getByRole("link", { name: "Account" });
+    expect(accountLink).toHaveAttribute("href", "/account");
+    expect(accountLink).not.toHaveClass("hidden");
+    expect(accountLink).toHaveClass("size-11");
+  });
 });

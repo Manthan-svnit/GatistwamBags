@@ -116,7 +116,7 @@ export function CsvImportClient() {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+      <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
             <h2 className="font-heading text-lg font-semibold text-primary">
@@ -152,21 +152,22 @@ export function CsvImportClient() {
             <span>Choose CSV file</span>
           </Button>
           {fileName && (
-            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-              <FileSpreadsheet className="size-4" aria-hidden="true" />
-              <span>{fileName}</span>
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
+              <FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" />
+              <span className="break-all">{fileName}</span>
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-3 pt-1">
+        <div className="flex items-start gap-3 pt-1">
           <Checkbox
             id="csv-update-existing"
+            className="mt-0.5 shrink-0"
             checked={updateExisting}
             onCheckedChange={(checked) => handleToggleUpdate(checked === true)}
             disabled={isPending}
           />
-          <Label htmlFor="csv-update-existing" className="cursor-pointer text-sm">
+          <Label htmlFor="csv-update-existing" className="min-w-0 cursor-pointer text-sm leading-snug">
             Update existing products (blank cells and unlisted variants stay unchanged)
           </Label>
         </div>
@@ -182,7 +183,7 @@ export function CsvImportClient() {
       </section>
 
       {preview && !preview.fatalError && (
-        <section className="space-y-4 rounded-lg border border-border bg-card p-5">
+        <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="space-y-1">
               <h2 className="font-heading text-lg font-semibold text-primary">
@@ -211,7 +212,7 @@ export function CsvImportClient() {
               <p className="font-semibold">
                 Fix these {preview.rowErrors.length} error(s) before importing:
               </p>
-              <ul className="list-disc space-y-1 pl-5 text-xs">
+              <ul className="list-disc space-y-1 pl-5 text-xs break-words">
                 {preview.rowErrors.map((err, idx) => (
                   <li key={`${err.rowNumber}-${err.field}-${idx}`}>
                     Row {err.rowNumber} ({err.field}): {err.message}
@@ -234,7 +235,7 @@ export function CsvImportClient() {
                       {group.name}
                     </h3>
                     <Badge variant={badge.variant}>{badge.label}</Badge>
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="min-w-0 break-all font-mono text-xs text-muted-foreground">
                       {group.slug} · rows {group.rowNumbers.join(", ")} · status:{" "}
                       {group.finalStatus}
                     </span>
@@ -311,7 +312,7 @@ export function CsvImportClient() {
       {importResult && (
         <section
           role="status"
-          className="space-y-3 rounded-lg border border-border bg-card p-5"
+          className="space-y-3 rounded-lg border border-border bg-card p-4 sm:p-5"
         >
           <h2 className="font-heading text-lg font-semibold text-primary">Import complete</h2>
           <p className="text-sm text-foreground">
