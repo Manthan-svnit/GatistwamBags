@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { loadUserProfile, type CustomerProfile, type ProfileDbClient } from "./profile";
 import { getSafeRedirectPath } from "./safe-redirect";
 import { createSupabaseServerClient } from "./supabase-server";
 
@@ -99,7 +100,7 @@ export async function getAccountSessionFromClient(
     return { user: null, admin: null };
   }
 
-  const rawFullName = data.user.user_metadata?.full_name;
+  const rawFullName = data.user.user_metadata?.full_name ?? data.user.user_metadata?.name;
   const fullName =
     typeof rawFullName === "string" && rawFullName.trim().length > 0 ? rawFullName.trim() : null;
 
@@ -137,6 +138,14 @@ export async function getAccountSessionFromClient(
 export async function getCurrentAccountSession(): Promise<AccountSessionStatus> {
   const supabase = await createSupabaseServerClient();
   return getAccountSessionFromClient(supabase as unknown as AuthAdminClient);
+}
+
+export async function getCurrentUserProfile(
+  userId: string,
+  fallbackName: string | null = null,
+): Promise<CustomerProfile> {
+  const supabase = await createSupabaseServerClient();
+  return loadUserProfile(supabase as unknown as ProfileDbClient, userId, fallbackName);
 }
 
 export async function getCurrentAuthStatus(): Promise<AdminAccessResult> {

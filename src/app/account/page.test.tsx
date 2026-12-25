@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountPanel } from "@/components/account/account-panel";
+import type { CustomerProfile } from "@/lib/auth/profile";
 import type { AccountSessionStatus } from "@/lib/auth/require-admin";
 import { expectBasicA11y } from "@/test/a11y";
 import ForgotPasswordPage, { metadata as forgotMeta } from "./forgot-password/page";
@@ -8,9 +9,18 @@ import { metadata } from "./page";
 import ResetPasswordPage, { metadata as resetMeta } from "./reset-password/page";
 
 const getCurrentAccountSession = vi.fn<() => Promise<AccountSessionStatus>>();
+const getCurrentUserProfile = vi.fn<
+  (userId: string, fallbackName?: string | null) => Promise<CustomerProfile>
+>();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+}));
 
 vi.mock("@/lib/auth/require-admin", () => ({
   getCurrentAccountSession: () => getCurrentAccountSession(),
+  getCurrentUserProfile: (userId: string, fallbackName?: string | null) =>
+    getCurrentUserProfile(userId, fallbackName),
 }));
 
 vi.mock("@/lib/auth/actions", () => ({
@@ -22,9 +32,22 @@ vi.mock("@/lib/auth/actions", () => ({
   signOutAction: vi.fn(),
 }));
 
+vi.mock("@/lib/auth/profile-actions", () => ({
+  updateProfileAction: vi.fn(async () => ({ ok: true, message: "Profile updated." })),
+}));
+
 describe("account pages", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    getCurrentUserProfile.mockImplementation(async (_id, fallbackName) => ({
+      fullName: fallbackName ?? "",
+      phone: "9876543210",
+      addressLine1: "12 MG Road",
+      addressLine2: null,
+      city: "Ahmedabad",
+      state: "Gujarat",
+      pinCode: "380001",
+    }));
   });
 
   it("exports noindex metadata on /account, forgot-password, and reset-password", () => {
@@ -54,7 +77,7 @@ describe("account pages", () => {
     expectBasicA11y(container);
   });
 
-  it("keeps signed-in customers logged in and hides the Admin panel button", async () => {
+  it("keeps signed-in customers on profile view, hides Admin panel, and supports editing with read-only email", async () => {
     getCurrentAccountSession.mockResolvedValue({
       user: { userId: "u-shopper", email: "aditi@example.com", fullName: "Aditi Rao" },
       admin: null,
@@ -62,10 +85,19 @@ describe("account pages", () => {
 
     const { container } = render(await AccountPanel({ searchParams: Promise.resolve({}) }));
     expect(screen.getByText("Welcome, Aditi Rao")).toBeInTheDocument();
-    expect(screen.getByText("aditi@example.com")).toBeInTheDocument();
+    expect(screen.getAllByText("aditi@example.com").length).toBeGreaterThan(0);
+    expect(screen.getByText("+91 98765 43210")).toBeInTheDocument();
+    expect(screen.getByText(/PIN 380001/)).toBeInTheDocument();
     expect(screen.getByText("Customer")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Admin panel" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+    expectBasicA11y(container);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit profile" }));
+    expect(screen.getByLabelText("Full name")).toHaveValue("Aditi Rao");
+    expect(screen.getByLabelText("Email address")).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("PIN code")).toHaveValue("380001");
+    expect(screen.getByLabelText("State / Union Territory")).toHaveValue("Gujarat");
     expectBasicA11y(container);
   });
 
@@ -76,7 +108,7 @@ describe("account pages", () => {
     });
 
     const { container } = render(await AccountPanel({ searchParams: Promise.resolve({}) }));
-    expect(screen.getByText("owner@gatistwam.in")).toBeInTheDocument();
+    expect(screen.getAllByText("owner@gatistwam.in").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Admin panel" })).toHaveAttribute("href", "/admin");
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
     expectBasicA11y(container);
