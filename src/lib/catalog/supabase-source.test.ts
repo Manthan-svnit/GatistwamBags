@@ -271,4 +271,43 @@ describe("SupabaseCatalogRepository", () => {
     await expect(repo.getCategories()).rejects.toThrow(/categories.*permission denied/i);
     await expect(repo.listProducts()).rejects.toThrow(/categories|products/);
   });
+
+  it("dedupes repeated reads when given a per-request cache wrapper and never returns sample reviews", async () => {
+    const { client, recorded } = createFakeClient({
+      categories: { data: sampleCategories, error: null },
+      products: { data: sampleProducts, error: null },
+      product_images: { data: sampleImages, error: null },
+      product_variants: { data: sampleVariants, error: null },
+      reviews: { data: [], error: null },
+    });
+
+    const singleFlightCache = <T extends (...args: never[]) => unknown>(fn: T): T => {
+      let called = false;
+      let cached: unknown;
+      return ((...args: never[]) => {
+        if (!called) {
+          called = true;
+          cached = fn(...args);
+        }
+        return cached;
+      }) as T;
+    };
+
+    const repo = createSupabaseCatalogRepository(client, singleFlightCache);
+    const [cats1, cats2, listed, testimonials, draftLookup] = await Promise.all([
+      repo.getCategories(),
+      repo.getCategories(),
+      repo.listProducts(),
+      repo.getTestimonials(3),
+      repo.getProductBySlug("draft-bag"),
+    ]);
+
+    expect(cats1).toEqual(cats2);
+    expect(listed.items).toHaveLength(2);
+    expect(testimonials).toEqual([]);
+    expect(draftLookup).toBeNull();
+    expect(recorded.filter((q) => q.table === "categories")).toHaveLength(1);
+    expect(recorded.filter((q) => q.table === "products")).toHaveLength(1);
+    expect(recorded.filter((q) => q.table === "reviews")).toHaveLength(1);
+  });
 });

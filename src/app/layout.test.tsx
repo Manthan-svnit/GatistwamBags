@@ -65,7 +65,7 @@ describe("layout metadata", () => {
 
   it("renders html lang=en, skip link as first focusable element to #main-content, and main landmark", async () => {
     const { default: RootLayout } = await import("./layout");
-    const element = RootLayout({
+    const element = await RootLayout({
       children: <p>Page content</p>,
       params: Promise.resolve({}),
     });
@@ -85,5 +85,10 @@ describe("layout metadata", () => {
 
     const main = container.querySelector("main#main-content");
     expect(main).toBeInTheDocument();
+  });
+
+  it("exports dynamic = force-dynamic", async () => {
+    const mod = await import("./layout");
+    expect(mod.dynamic).toBe("force-dynamic");
   });
 });

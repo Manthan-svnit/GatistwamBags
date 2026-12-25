@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { readCatalogSource } from "@/lib/server-env";
 import type { CatalogRepository } from "./engine";
 import { sampleCatalog } from "./repository";
@@ -14,27 +15,31 @@ export function selectCatalogRepository(options?: {
   supabaseClient?: SupabaseQueryClient;
 }): CatalogRepository {
   if (isSupabaseCatalogEnabled(options?.env)) {
-    return createSupabaseCatalogRepository(options?.supabaseClient);
+    return createSupabaseCatalogRepository(options?.supabaseClient, cache);
   }
   return sampleCatalog;
 }
 
+// Per-request cached resolver: reads CATALOG_SOURCE and Supabase env vars at request time
+// (never at module load) and dedupes repeated catalog queries within a single RSC render pass.
+const getRequestCatalog = cache((): CatalogRepository => selectCatalogRepository());
+
 export const catalog: CatalogRepository = {
-  getCategories: () => selectCatalogRepository().getCategories(),
-  getCategoryBySlug: (slug) => selectCatalogRepository().getCategoryBySlug(slug),
-  getProductBySlug: (slug) => selectCatalogRepository().getProductBySlug(slug),
-  getProductsByIds: (ids) => selectCatalogRepository().getProductsByIds(ids),
-  listProducts: (options) => selectCatalogRepository().listProducts(options),
-  getFilterOptions: (scope) => selectCatalogRepository().getFilterOptions(scope),
-  getFeaturedProducts: (limit) => selectCatalogRepository().getFeaturedProducts(limit),
-  getNewProducts: (limit) => selectCatalogRepository().getNewProducts(limit),
-  getBestSellers: (limit) => selectCatalogRepository().getBestSellers(limit),
+  getCategories: () => getRequestCatalog().getCategories(),
+  getCategoryBySlug: (slug) => getRequestCatalog().getCategoryBySlug(slug),
+  getProductBySlug: (slug) => getRequestCatalog().getProductBySlug(slug),
+  getProductsByIds: (ids) => getRequestCatalog().getProductsByIds(ids),
+  listProducts: (options) => getRequestCatalog().listProducts(options),
+  getFilterOptions: (scope) => getRequestCatalog().getFilterOptions(scope),
+  getFeaturedProducts: (limit) => getRequestCatalog().getFeaturedProducts(limit),
+  getNewProducts: (limit) => getRequestCatalog().getNewProducts(limit),
+  getBestSellers: (limit) => getRequestCatalog().getBestSellers(limit),
   getRelatedProducts: (productId, limit) =>
-    selectCatalogRepository().getRelatedProducts(productId, limit),
-  getReviewsForProduct: (productId) => selectCatalogRepository().getReviewsForProduct(productId),
-  getRecentReviews: (limit) => selectCatalogRepository().getRecentReviews(limit),
-  getReviewStats: () => selectCatalogRepository().getReviewStats(),
-  getTestimonials: (limit) => selectCatalogRepository().getTestimonials(limit),
-  getAllProductSlugs: () => selectCatalogRepository().getAllProductSlugs(),
-  getAllCategorySlugs: () => selectCatalogRepository().getAllCategorySlugs(),
+    getRequestCatalog().getRelatedProducts(productId, limit),
+  getReviewsForProduct: (productId) => getRequestCatalog().getReviewsForProduct(productId),
+  getRecentReviews: (limit) => getRequestCatalog().getRecentReviews(limit),
+  getReviewStats: () => getRequestCatalog().getReviewStats(),
+  getTestimonials: (limit) => getRequestCatalog().getTestimonials(limit),
+  getAllProductSlugs: () => getRequestCatalog().getAllProductSlugs(),
+  getAllCategorySlugs: () => getRequestCatalog().getAllCategorySlugs(),
 };

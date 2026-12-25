@@ -3,6 +3,8 @@ import { policySlugs } from "@/config/policies";
 import { catalog } from "@/lib/catalog";
 import { getSiteUrl } from "@/lib/seo/site-url";
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const [categorySlugs, productSlugs] = await Promise.all([

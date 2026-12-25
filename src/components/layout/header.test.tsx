@@ -1,13 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { navItems } from "@/config/site";
+import type { NavItem } from "@/config/site";
 import { Header } from "./header";
+
+const testNavItems: NavItem[] = [
+  { label: "New Arrivals", href: "/new" },
+  { label: "Velvet Bags", href: "/collections/velvet-bags" },
+  { label: "Reviews", href: "/reviews" },
+];
 
 describe("Header", () => {
   it("renders navigation links and hides badges at 0", () => {
-    render(<Header cartCount={0} wishlistCount={0} />);
+    render(<Header navItems={testNavItems} cartCount={0} wishlistCount={0} />);
 
-    for (const item of navItems) {
+    for (const item of testNavItems) {
       expect(screen.getByRole("link", { name: item.label })).toHaveAttribute("href", item.href);
     }
 
@@ -16,7 +22,7 @@ describe("Header", () => {
   });
 
   it("displays count badges for 3 and 9+ above 9", () => {
-    render(<Header cartCount={12} wishlistCount={3} />);
+    render(<Header navItems={testNavItems} cartCount={12} wishlistCount={3} />);
 
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("3 items in wishlist")).toHaveClass("sr-only");

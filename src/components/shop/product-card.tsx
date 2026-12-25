@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ShoppingBag } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Price } from "@/components/ui/price";
@@ -54,32 +55,40 @@ export function ProductCard({
       )}
     >
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
-        <Image
-          src={primaryImage.src}
-          alt={primaryImage.alt}
-          fill
-          sizes={IMAGE_SIZES}
-          priority={priority}
-          unoptimized={primaryImage.src.endsWith(".svg")}
-          className={cn(
-            "object-cover transition-opacity duration-300",
-            !inStock && "opacity-60",
-            secondaryImage && (inStock ? "group-hover:md:opacity-0" : "group-hover:md:opacity-0"),
-          )}
-        />
-        {secondaryImage && (
-          <Image
-            src={secondaryImage.src}
-            alt={secondaryImage.alt}
-            fill
-            sizes={IMAGE_SIZES}
-            loading="lazy"
-            unoptimized={secondaryImage.src.endsWith(".svg")}
-            className={cn(
-              "object-cover opacity-0 transition-opacity duration-300",
-              inStock ? "group-hover:md:opacity-100" : "group-hover:md:opacity-60",
+        {primaryImage ? (
+          <>
+            <Image
+              src={primaryImage.src}
+              alt={primaryImage.alt}
+              fill
+              sizes={IMAGE_SIZES}
+              priority={priority}
+              unoptimized={primaryImage.src.endsWith(".svg")}
+              className={cn(
+                "object-cover transition-opacity duration-300",
+                !inStock && "opacity-60",
+                secondaryImage && "group-hover:md:opacity-0",
+              )}
+            />
+            {secondaryImage && (
+              <Image
+                src={secondaryImage.src}
+                alt={secondaryImage.alt}
+                fill
+                sizes={IMAGE_SIZES}
+                loading="lazy"
+                unoptimized={secondaryImage.src.endsWith(".svg")}
+                className={cn(
+                  "object-cover opacity-0 transition-opacity duration-300",
+                  inStock ? "group-hover:md:opacity-100" : "group-hover:md:opacity-60",
+                )}
+              />
             )}
-          />
+          </>
+        ) : (
+          <div className="flex size-full items-center justify-center text-muted-foreground">
+            <ShoppingBag className="size-10" aria-hidden="true" />
+          </div>
         )}
 
         {badges.length > 0 && (

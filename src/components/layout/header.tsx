@@ -28,9 +28,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { navItems } from "@/config/site";
+import type { NavItem } from "@/config/site";
 
 export interface HeaderProps {
+  navItems?: NavItem[];
   cartCount?: number;
   wishlistCount?: number;
   onCartClick?: () => void;
@@ -55,7 +56,12 @@ function CountBadge({ count, label }: { count: number; label: string }) {
   );
 }
 
-export function Header({ cartCount = 0, wishlistCount = 0, onCartClick }: HeaderProps) {
+export function Header({
+  navItems = [],
+  cartCount = 0,
+  wishlistCount = 0,
+  onCartClick,
+}: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [searchOpen, setSearchOpen] = React.useState(false);
 

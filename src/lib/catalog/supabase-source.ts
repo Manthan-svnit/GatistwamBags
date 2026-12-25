@@ -52,6 +52,8 @@ export interface SupabaseQueryClient {
   };
 }
 
+export type CacheWrapper = <T extends (...args: never[]) => unknown>(fn: T) => T;
+
 const CATEGORY_COLUMNS =
   "id, slug, name, description, image_url, image_public_id, sort_order, is_active, created_at, updated_at";
 const PRODUCT_COLUMNS =
@@ -82,9 +84,25 @@ function groupByProductId<T extends { product_id: string }>(rows: T[]): Map<stri
 }
 
 export class SupabaseCatalogRepository implements CatalogRepository {
-  constructor(private readonly client: SupabaseQueryClient) {}
+  private readonly fetchCategoriesMemo: () => Promise<Category[]>;
+  private readonly fetchReviewsMemo: () => Promise<Review[]>;
+  private readonly fetchCatalogueSnapshotMemo: () => Promise<{
+    categories: Category[];
+    products: Product[];
+    reviews: Review[];
+  }>;
 
-  private async fetchCategories(): Promise<Category[]> {
+  constructor(
+    private readonly client: SupabaseQueryClient,
+    cacheFn?: CacheWrapper,
+  ) {
+    const wrap = <T>(fn: () => Promise<T>): (() => Promise<T>) => (cacheFn ? cacheFn(fn) : fn);
+    this.fetchCategoriesMemo = wrap(() => this.fetchCategoriesUncached());
+    this.fetchReviewsMemo = wrap(() => this.fetchReviewsUncached());
+    this.fetchCatalogueSnapshotMemo = wrap(() => this.fetchCatalogueSnapshotUncached());
+  }
+
+  private async fetchCategoriesUncached(): Promise<Category[]> {
     const result = await this.client
       .from("categories")
       .select<DbCategoryRow>(CATEGORY_COLUMNS)
@@ -96,7 +114,7 @@ export class SupabaseCatalogRepository implements CatalogRepository {
     return sortCategories(mapped);
   }
 
-  private async fetchReviews(): Promise<Review[]> {
+  private async fetchReviewsUncached(): Promise<Review[]> {
     const result = await this.client
       .from("reviews")
       .select<DbReviewRow>(REVIEW_COLUMNS)
@@ -105,18 +123,18 @@ export class SupabaseCatalogRepository implements CatalogRepository {
     return rows.map(mapDbReview).filter((review): review is Review => review !== null);
   }
 
-  private async fetchCatalogueSnapshot(): Promise<{
+  private async fetchCatalogueSnapshotUncached(): Promise<{
     categories: Category[];
     products: Product[];
     reviews: Review[];
   }> {
     const [categories, productResult, reviews] = await Promise.all([
-      this.fetchCategories(),
+      this.fetchCategoriesMemo(),
       this.client
         .from("products")
         .select<DbProductRow>(PRODUCT_COLUMNS)
         .eq("status", "published"),
-      this.fetchReviews(),
+      this.fetchReviewsMemo(),
     ]);
 
     const productRows = unwrap("products", productResult).filter((row) => row.status === "published");
@@ -164,6 +182,22 @@ export class SupabaseCatalogRepository implements CatalogRepository {
       .filter((product): product is Product => product !== null);
 
     return { categories, products, reviews };
+  }
+
+  private fetchCategories(): Promise<Category[]> {
+    return this.fetchCategoriesMemo();
+  }
+
+  private fetchReviews(): Promise<Review[]> {
+    return this.fetchReviewsMemo();
+  }
+
+  private fetchCatalogueSnapshot(): Promise<{
+    categories: Category[];
+    products: Product[];
+    reviews: Review[];
+  }> {
+    return this.fetchCatalogueSnapshotMemo();
   }
 
   async getCategories(): Promise<Category[]> {
@@ -254,9 +288,12 @@ export class SupabaseCatalogRepository implements CatalogRepository {
   }
 }
 
-export function createSupabaseCatalogRepository(client?: SupabaseQueryClient): CatalogRepository {
+export function createSupabaseCatalogRepository(
+  client?: SupabaseQueryClient,
+  cacheFn?: CacheWrapper,
+): CatalogRepository {
   if (client) {
-    return new SupabaseCatalogRepository(client);
+    return new SupabaseCatalogRepository(client, cacheFn);
   }
 
   const env = getServerEnv();
@@ -268,5 +305,5 @@ export function createSupabaseCatalogRepository(client?: SupabaseQueryClient): C
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  return new SupabaseCatalogRepository(supabaseClient as unknown as SupabaseQueryClient);
+  return new SupabaseCatalogRepository(supabaseClient as unknown as SupabaseQueryClient, cacheFn);
 }

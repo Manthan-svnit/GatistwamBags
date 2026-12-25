@@ -114,29 +114,33 @@ export function ProductCarousel({
         ))}
       </ul>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        aria-label="Previous products"
-        disabled={atStart}
-        onClick={() => scrollByDirection(-1)}
-        className="absolute top-1/2 left-2 z-20 hidden -translate-y-1/2 rounded-full bg-card/95 shadow-sm md:inline-flex"
-      >
-        <ChevronLeft className="size-5" aria-hidden="true" />
-      </Button>
+      {products.length > 1 && (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Previous products"
+            disabled={atStart}
+            onClick={() => scrollByDirection(-1)}
+            className="absolute top-1/2 left-2 z-20 hidden -translate-y-1/2 rounded-full bg-card/95 shadow-sm md:inline-flex"
+          >
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </Button>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        aria-label="Next products"
-        disabled={atEnd}
-        onClick={() => scrollByDirection(1)}
-        className="absolute top-1/2 right-2 z-20 hidden -translate-y-1/2 rounded-full bg-card/95 shadow-sm md:inline-flex"
-      >
-        <ChevronRight className="size-5" aria-hidden="true" />
-      </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Next products"
+            disabled={atEnd}
+            onClick={() => scrollByDirection(1)}
+            className="absolute top-1/2 right-2 z-20 hidden -translate-y-1/2 rounded-full bg-card/95 shadow-sm md:inline-flex"
+          >
+            <ChevronRight className="size-5" aria-hidden="true" />
+          </Button>
+        </>
+      )}
     </section>
   );
 }

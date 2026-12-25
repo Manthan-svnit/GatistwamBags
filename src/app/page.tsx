@@ -9,8 +9,8 @@ import { WhyChooseUs } from "@/components/sections/why-choose-us";
 import { CategoryBubbleRow } from "@/components/shop/category-bubble";
 import { ProductCarousel } from "@/components/shop/product-carousel";
 import { SectionHeader } from "@/components/shop/section-header";
-import { collectionBanners, heroSlides, story, trustItems, whyItems } from "@/config/home";
-import { catalog } from "@/lib/catalog";
+import { heroSlides, story, trustItems, whyItems } from "@/config/home";
+import { buildCollectionBanners, catalog } from "@/lib/catalog";
 import { buildOrganizationJsonLd, buildWebSiteJsonLd, serializeJsonLd } from "@/lib/seo/json-ld";
 import { getSiteUrl } from "@/lib/seo/site-url";
 
@@ -22,12 +22,22 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [categories, newProducts, bestSellers, testimonials] = await Promise.all([
+  const [categories, newProducts, bestSellers, featuredProducts, testimonials] = await Promise.all([
     catalog.getCategories(),
     catalog.getNewProducts(8),
     catalog.getBestSellers(8),
+    catalog.getFeaturedProducts(8),
     catalog.getTestimonials(3),
   ]);
+
+  const banners = buildCollectionBanners(categories, [
+    ...featuredProducts,
+    ...newProducts,
+    ...bestSellers,
+  ]);
+  const spotlightProducts = bestSellers.length > 0 ? bestSellers : featuredProducts;
+  const spotlightTitle = bestSellers.length > 0 ? "Best sellers" : "Featured bags";
+  const spotlightId = bestSellers.length > 0 ? "best-sellers" : "featured-bags";
 
   const siteUrl = getSiteUrl();
   const organizationJsonLd = buildOrganizationJsonLd({ siteUrl });
@@ -49,30 +59,38 @@ export default async function HomePage() {
 
       <TrustStrip items={trustItems} />
 
-      <Section id="categories">
-        <div className="space-y-8">
-          <SectionHeader title="Shop by category" />
-          <CategoryBubbleRow categories={categories} />
-        </div>
-      </Section>
+      {categories.length > 0 && (
+        <Section id="categories">
+          <div className="space-y-8">
+            <SectionHeader title="Shop by category" />
+            <CategoryBubbleRow categories={categories} />
+          </div>
+        </Section>
+      )}
 
-      <Section id="new-arrivals" tone="tint">
-        <div className="space-y-8">
-          <SectionHeader title="New arrivals" href="/new" />
-          <ProductCarousel products={newProducts} label="New arrivals" />
-        </div>
-      </Section>
+      {newProducts.length > 0 && (
+        <Section id="new-arrivals" tone="tint">
+          <div className="space-y-8">
+            <SectionHeader title="New arrivals" href="/new" />
+            <ProductCarousel products={newProducts} label="New arrivals" />
+          </div>
+        </Section>
+      )}
 
-      <Section id="collections">
-        <CollectionBanners banners={collectionBanners} />
-      </Section>
+      {banners.length > 0 && (
+        <Section id="collections">
+          <CollectionBanners banners={banners} />
+        </Section>
+      )}
 
-      <Section id="best-sellers">
-        <div className="space-y-8">
-          <SectionHeader title="Best sellers" href="/collections/tote-bags" />
-          <ProductCarousel products={bestSellers} label="Best sellers" />
-        </div>
-      </Section>
+      {spotlightProducts.length > 0 && (
+        <Section id={spotlightId}>
+          <div className="space-y-8">
+            <SectionHeader title={spotlightTitle} href="/collections/all" />
+            <ProductCarousel products={spotlightProducts} label={spotlightTitle} />
+          </div>
+        </Section>
+      )}
 
       <Section id="our-story" tone="tint">
         <StorySection story={story} />
@@ -82,9 +100,11 @@ export default async function HomePage() {
         <WhyChooseUs items={whyItems} />
       </Section>
 
-      <Section id="reviews">
-        <Testimonials testimonials={testimonials} />
-      </Section>
+      {testimonials.length > 0 && (
+        <Section id="reviews">
+          <Testimonials testimonials={testimonials} />
+        </Section>
+      )}
     </>
   );
 }

@@ -18,11 +18,6 @@ const ALL_COLLECTION = {
   description: "Explore our full range of handmade cotton, canvas, and jute bags.",
 };
 
-export async function generateStaticParams() {
-  const slugs = await catalog.getAllCategorySlugs();
-  return [{ slug: "all" }, ...slugs.map((slug) => ({ slug }))];
-}
-
 export async function generateMetadata({
   params,
 }: {

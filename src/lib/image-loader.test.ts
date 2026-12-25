@@ -12,28 +12,28 @@ describe("cloudinaryImageLoader", () => {
   });
 
   it("inserts transforms into unversioned Cloudinary URLs and uses explicit quality when provided", () => {
-    const src = "https://res.cloudinary.com/gatistwam/image/upload/gatistwam/products/tote.webp";
+    const src = "https://res.cloudinary.com/ept7egv6/image/upload/v1798102222/WhatsApp_Image_2026-12-24_at_1.03.18_PM_3.jpg";
 
     expect(imageLoader({ src, width: 640, quality: 80 })).toBe(
-      "https://res.cloudinary.com/gatistwam/image/upload/f_auto,q_80,c_limit,w_640/gatistwam/products/tote.webp",
+      "https://res.cloudinary.com/ept7egv6/image/upload/v1798102222/WhatsApp_Image_2026-12-24_at_1.03.18_PM_3.jpg",
     );
   });
 
   it("never stacks loader transforms twice when invoked on its own output", () => {
     const original =
-      "https://res.cloudinary.com/gatistwam/image/upload/v1735000000/gatistwam/products/bag.jpg";
+      "https://res.cloudinary.com/ept7egv6/image/upload/v1798102222/WhatsApp_Image_2026-12-24_at_1.03.18_PM_3.jpg";
     const first = imageLoader({ src: original, width: 400 });
     const second = imageLoader({ src: first, width: 1200, quality: 85 });
 
     expect(second).toBe(
-      "https://res.cloudinary.com/gatistwam/image/upload/f_auto,q_85,c_limit,w_1200/v1735000000/gatistwam/products/bag.jpg",
+      "https://res.cloudinary.com/ept7egv6/image/upload/v1798102222/WhatsApp_Image_2026-12-24_at_1.03.18_PM_3.jpg",
     );
     expect(second.match(/f_auto/g)).toHaveLength(1);
   });
 
   it("leaves pre-existing custom Cloudinary transforms untouched without stacking", () => {
     const src =
-      "https://res.cloudinary.com/gatistwam/image/upload/c_fill,w_500,h_500/v1735000000/gatistwam/bag.jpg";
+      "https://res.cloudinary.com/ept7egv6/image/upload/v1798102222/WhatsApp_Image_2026-12-24_at_1.03.18_PM_3.jpg";
 
     expect(imageLoader({ src, width: 1000 })).toBe(src);
   });

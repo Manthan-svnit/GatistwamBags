@@ -3,6 +3,7 @@ export {
   isSupabaseCatalogEnabled,
   selectCatalogRepository,
 } from "./select-source";
+export { buildCollectionBanners, buildFooterGroups, buildNavItems } from "./navigation";
 export { sampleCatalog } from "./repository";
 export { getMaterialGroup } from "./engine";
 export type {

@@ -8,8 +8,11 @@ import { Footer } from "@/components/layout/footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Toaster } from "@/components/ui/sonner";
 import { seoConfig } from "@/config/seo";
+import { buildFooterGroups, buildNavItems, catalog } from "@/lib/catalog";
 import { getSiteUrl, isIndexableSite } from "@/lib/seo/site-url";
 import "./globals.css";
+
+export const dynamic = "force-dynamic";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -50,7 +53,11 @@ export const viewport: Viewport = {
   themeColor: "#24215F",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const categories = await catalog.getCategories();
+  const navItems = buildNavItems(categories);
+  const footerGroups = buildFooterGroups(categories);
+
   return (
     <html lang="en" className={`${poppins.variable} ${jost.variable} h-full antialiased`}>
       <body className="flex min-h-dvh flex-col">
@@ -61,11 +68,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <AnnouncementBar />
-        <SiteHeader />
+        <SiteHeader navItems={navItems} />
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <Footer />
+        <Footer groups={footerGroups} />
         <FloatingButtons />
         <Suspense fallback={null}>
           <CartDrawer />

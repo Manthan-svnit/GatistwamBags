@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ProductDetailContent } from "@/components/shop/product-detail/product-detail-content";
-import { catalog } from "@/lib/catalog";
 import { expectBasicA11y } from "@/test/a11y";
-import { generateMetadata, generateStaticParams } from "./page";
+import * as pageModule from "./page";
+import { generateMetadata } from "./page";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
@@ -14,10 +14,8 @@ vi.mock("next/navigation", async (importOriginal) => {
 });
 
 describe("products/[slug]/page", () => {
-  it("generates static params for every product slug", async () => {
-    const slugs = await catalog.getAllProductSlugs();
-    const params = await generateStaticParams();
-    expect(params.map((p) => p.slug).sort()).toEqual([...slugs].sort());
+  it("does not export generateStaticParams so unknown, draft, or archived slugs 404 dynamically", () => {
+    expect("generateStaticParams" in pageModule).toBe(false);
   });
 
   it("throws Next.js not-found error for unknown slug in generateMetadata", async () => {

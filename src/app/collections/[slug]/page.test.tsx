@@ -1,9 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CatalogListing } from "@/components/shop/catalog-listing";
-import { catalog } from "@/lib/catalog";
 import { expectBasicA11y } from "@/test/a11y";
-import { generateMetadata, generateStaticParams } from "./page";
+import * as pageModule from "./page";
+import { generateMetadata } from "./page";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
@@ -16,16 +16,8 @@ vi.mock("next/navigation", async (importOriginal) => {
 });
 
 describe("collections/[slug]/page", () => {
-  it("generates static params for every category slug plus all", async () => {
-    const categorySlugs = await catalog.getAllCategorySlugs();
-    const params = await generateStaticParams();
-    const slugs = params.map((p) => p.slug);
-
-    expect(slugs).toContain("all");
-    for (const slug of categorySlugs) {
-      expect(slugs).toContain(slug);
-    }
-    expect(slugs).toHaveLength(categorySlugs.length + 1);
+  it("does not export generateStaticParams so routes render dynamically", () => {
+    expect("generateStaticParams" in pageModule).toBe(false);
   });
 
   it("throws Next.js not-found error for an unknown slug in generateMetadata", async () => {
