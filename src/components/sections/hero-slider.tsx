@@ -110,6 +110,8 @@ export function HeroSlider({ slides, className }: HeroSliderProps) {
             const isActive = index === safeIndex;
             const isFirst = index === 0;
             const objectPosition = slide.focus ?? "center";
+            const mobileSrc = slide.mobileImage.trim() || "/placeholders/hero-mobile-placeholder.svg";
+            const desktopSrc = slide.desktopImage.trim() || "/placeholders/hero-placeholder.svg";
 
             return (
               <li
@@ -123,13 +125,13 @@ export function HeroSlider({ slides, className }: HeroSliderProps) {
                 {/* Mobile layout: 4:3 image above content panel */}
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted lg:hidden">
                   <Image
-                    src={slide.mobileImage}
+                    src={mobileSrc}
                     alt={slide.imageAlt}
                     fill
                     sizes="100vw"
                     priority={isFirst}
                     loading={isFirst ? undefined : "lazy"}
-                    unoptimized={slide.mobileImage.endsWith(".svg")}
+                    unoptimized={mobileSrc.endsWith(".svg")}
                     style={{ objectPosition }}
                     className="object-cover"
                   />
@@ -138,13 +140,13 @@ export function HeroSlider({ slides, className }: HeroSliderProps) {
                 {/* Desktop full-bleed background with height-capped frame */}
                 <div className="relative hidden lg:block lg:h-[clamp(420px,62svh,620px)] lg:w-full lg:overflow-hidden lg:bg-muted">
                   <Image
-                    src={slide.desktopImage}
+                    src={desktopSrc}
                     alt={slide.imageAlt}
                     fill
                     sizes="100vw"
                     priority={isFirst}
                     loading={isFirst ? undefined : "lazy"}
-                    unoptimized={slide.desktopImage.endsWith(".svg")}
+                    unoptimized={desktopSrc.endsWith(".svg")}
                     style={{ objectPosition }}
                     className="object-cover"
                   />

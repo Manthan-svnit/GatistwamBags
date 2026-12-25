@@ -10,6 +10,7 @@ import { StorefrontOnly } from "@/components/layout/storefront-chrome";
 import { Toaster } from "@/components/ui/sonner";
 import { seoConfig } from "@/config/seo";
 import { buildFooterGroups, buildNavItems, catalog } from "@/lib/catalog";
+import { getAnnouncements, getSiteSettings } from "@/lib/content/storefront-content";
 import { getSiteUrl, isIndexableSite } from "@/lib/seo/site-url";
 import "./globals.css";
 
@@ -55,7 +56,11 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const categories = await catalog.getCategories();
+  const [categories, announcementMessages, settings] = await Promise.all([
+    catalog.getCategories(),
+    getAnnouncements(),
+    getSiteSettings(),
+  ]);
   const navItems = buildNavItems(categories);
   const footerGroups = buildFooterGroups(categories);
 
@@ -69,15 +74,21 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <StorefrontOnly>
-          <AnnouncementBar />
+          <AnnouncementBar messages={announcementMessages} />
           <SiteHeader navItems={navItems} />
         </StorefrontOnly>
         <main id="main-content" className="flex-1">
           {children}
         </main>
         <StorefrontOnly>
-          <Footer groups={footerGroups} />
-          <FloatingButtons />
+          <Footer
+            groups={footerGroups}
+            tagline={settings.tagline}
+            businessName={settings.businessName}
+            gstin={settings.gstin}
+            socialLinks={settings.socialLinks}
+          />
+          <FloatingButtons whatsappMessage={settings.whatsappMessage} />
           <Suspense fallback={null}>
             <CartDrawer />
           </Suspense>

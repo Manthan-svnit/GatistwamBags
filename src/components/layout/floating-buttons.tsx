@@ -7,12 +7,14 @@ import { env } from "@/lib/env";
 
 export interface FloatingButtonsProps {
   whatsappNumber?: string;
+  whatsappMessage?: string;
 }
 
 const SCROLL_THRESHOLD_PX = 400;
 
 export function FloatingButtons({
   whatsappNumber = env.NEXT_PUBLIC_WHATSAPP_NUMBER,
+  whatsappMessage = siteConfig.whatsappMessage,
 }: FloatingButtonsProps) {
   const [showBackToTop, setShowBackToTop] = React.useState(false);
 
@@ -38,7 +40,7 @@ export function FloatingButtons({
   };
 
   const whatsappHref = whatsappNumber
-    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(siteConfig.whatsappMessage)}`
+    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappMessage)}`
     : null;
 
   if (!showBackToTop && !whatsappHref) {

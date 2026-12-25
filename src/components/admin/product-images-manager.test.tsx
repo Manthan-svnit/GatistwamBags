@@ -64,9 +64,13 @@ describe("ProductImagesManager", () => {
       }),
     );
 
+    // Wait for the reorder transition to finish before clicking the next action button
+    const removeButton = screen.getByRole("button", { name: "Remove photo 1" });
+    await waitFor(() => expect(removeButton).toBeEnabled());
+
     // Remove dialog explains Cloudinary file is kept
-    fireEvent.click(screen.getByRole("button", { name: "Remove photo 1" }));
-    expect(screen.getByText(/remain in your cloudinary library/i)).toBeInTheDocument();
+    fireEvent.click(removeButton);
+    expect(await screen.findByText(/remain in your cloudinary library/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     // Upload error surfaces Retry button

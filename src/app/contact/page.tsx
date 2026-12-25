@@ -4,6 +4,7 @@ import { ListingContainer } from "@/components/layout/listing-container";
 import { PageHeader } from "@/components/layout/page-header";
 import { Section } from "@/components/layout/section";
 import { ContactCards } from "@/components/shop/contact-cards";
+import { getSiteSettings } from "@/lib/content/storefront-content";
 
 export const metadata: Metadata = {
   title: "Contact us",
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const settings = await getSiteSettings();
+
   return (
     <div>
       <PageHeader
@@ -21,7 +24,12 @@ export default function ContactPage() {
       />
 
       <ListingContainer className="py-10 md:py-14">
-        <ContactCards />
+        <ContactCards
+          email={settings.email}
+          phone={settings.phone}
+          address={settings.address}
+          hours={settings.supportHours}
+        />
       </ListingContainer>
 
       <Section tone="tint">

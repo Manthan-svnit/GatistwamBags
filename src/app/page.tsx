@@ -9,8 +9,9 @@ import { WhyChooseUs } from "@/components/sections/why-choose-us";
 import { CategoryBubbleRow } from "@/components/shop/category-bubble";
 import { ProductCarousel } from "@/components/shop/product-carousel";
 import { SectionHeader } from "@/components/shop/section-header";
-import { heroSlides, story, trustItems, whyItems } from "@/config/home";
+import { story, trustItems, whyItems } from "@/config/home";
 import { buildCollectionBanners, catalog, resolveHeroSlides } from "@/lib/catalog";
+import { getHeroSlides } from "@/lib/content/storefront-content";
 import { buildOrganizationJsonLd, buildWebSiteJsonLd, serializeJsonLd } from "@/lib/seo/json-ld";
 import { getSiteUrl } from "@/lib/seo/site-url";
 
@@ -22,13 +23,15 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [categories, newProducts, bestSellers, featuredProducts, testimonials] = await Promise.all([
-    catalog.getCategories(),
-    catalog.getNewProducts(8),
-    catalog.getBestSellers(8),
-    catalog.getFeaturedProducts(8),
-    catalog.getTestimonials(3),
-  ]);
+  const [heroSlides, categories, newProducts, bestSellers, featuredProducts, testimonials] =
+    await Promise.all([
+      getHeroSlides(),
+      catalog.getCategories(),
+      catalog.getNewProducts(8),
+      catalog.getBestSellers(8),
+      catalog.getFeaturedProducts(8),
+      catalog.getTestimonials(3),
+    ]);
 
   const resolvedSlides = resolveHeroSlides(heroSlides, categories);
   const banners = buildCollectionBanners(categories, [

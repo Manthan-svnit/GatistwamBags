@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-export const ALLOWED_UPLOAD_FOLDERS = ["gatistwam/products", "gatistwam/categories"] as const;
+export const ALLOWED_UPLOAD_FOLDERS = [
+  "gatistwam/products",
+  "gatistwam/categories",
+  "gatistwam/hero",
+] as const;
 export type CloudinaryUploadFolder = (typeof ALLOWED_UPLOAD_FOLDERS)[number];
 
 export const ALLOWED_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;

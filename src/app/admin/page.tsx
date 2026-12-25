@@ -40,11 +40,11 @@ export default async function AdminDashboardPage() {
         </div>
       </header>
 
-      <section className="rounded-lg border border-border bg-card p-6">
+      <section className="rounded-lg border border-border bg-card p-5 sm:p-6">
         <h2 className="font-heading text-lg font-semibold text-primary">Manage store</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          You are signed in as an authorized administrator. Product, review, and content tools will
-          be added in upcoming steps.
+          Manage your catalogue, homepage banners, announcements, contact details, and customer
+          reviews.
         </p>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button asChild>
@@ -52,6 +52,18 @@ export default async function AdminDashboardPage() {
           </Button>
           <Button asChild variant="outline">
             <Link href="/admin/categories">Manage categories</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/content/hero">Hero slides</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/content/announcements">Announcements</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/content/settings">Site settings</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/reviews">Reviews</Link>
           </Button>
         </div>
       </section>
