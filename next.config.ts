@@ -4,8 +4,8 @@ import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 const nextConfig: NextConfig = {
   // Cache Components disabled: not fully supported by the OpenNext Cloudflare adapter yet; re-enable after Cloudflare support lands.
   images: {
-    // Cloudinary will optimise images in Phase 3
-    unoptimized: true,
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
   },
   turbopack: {
     rules: {
