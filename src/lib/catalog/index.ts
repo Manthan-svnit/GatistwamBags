@@ -1,4 +1,10 @@
-export { catalog, getMaterialGroup } from "./repository";
+export {
+  catalog,
+  isSupabaseCatalogEnabled,
+  selectCatalogRepository,
+} from "./select-source";
+export { sampleCatalog } from "./repository";
+export { getMaterialGroup } from "./engine";
 export type {
   CatalogRepository,
   FilterOptions,
@@ -8,7 +14,7 @@ export type {
   MaterialGroup,
   ProductSort,
   Testimonial,
-} from "./repository";
+} from "./engine";
 export {
   buildListingHref,
   countActiveFilters,
