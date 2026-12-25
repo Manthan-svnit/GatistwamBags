@@ -72,6 +72,7 @@ export interface DbReviewRow {
 const VALID_BADGES = new Set<BadgeType>(["new", "handmade", "eco"]);
 const KEBAB_CASE_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const UNCATEGORIZED_SLUG = "uncategorized";
+export const CATEGORY_PLACEHOLDER_IMAGE = "/placeholders/category-1.svg";
 
 function toIsoDate(value: string): string {
   const datePart = value.trim().slice(0, 10);
@@ -94,7 +95,7 @@ export function mapDbCategory(row: DbCategoryRow): Category | null {
     slug,
     name,
     description: row.description?.trim() ?? "",
-    image: row.image_url?.trim() ?? "",
+    image: row.image_url?.trim() || CATEGORY_PLACEHOLDER_IMAGE,
     sortOrder: Number.isFinite(row.sort_order) ? Math.max(0, Math.floor(row.sort_order)) : 0,
   };
 }

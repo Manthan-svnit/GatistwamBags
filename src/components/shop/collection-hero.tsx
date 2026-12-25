@@ -52,22 +52,25 @@ export function CollectionHero({
             )}
           </div>
 
-          {image && (
-            <div className="hidden shrink-0 md:block">
-              <div className="relative size-32 rounded-full border-2 border-dotted border-primary p-1 lg:size-40">
-                <div className="relative size-full overflow-hidden rounded-full bg-muted">
-                  <Image
-                    src={image.src}
-                    alt=""
-                    fill
-                    sizes="160px"
-                    unoptimized={image.src.endsWith(".svg")}
-                    className="object-cover"
-                  />
+          {image && (() => {
+            const imageSrc = image.src.trim() || "/placeholders/category-1.svg";
+            return (
+              <div className="hidden shrink-0 md:block">
+                <div className="relative size-32 rounded-full border-2 border-dotted border-primary p-1 lg:size-40">
+                  <div className="relative size-full overflow-hidden rounded-full bg-muted">
+                    <Image
+                      src={imageSrc}
+                      alt=""
+                      fill
+                      sizes="160px"
+                      unoptimized={imageSrc.endsWith(".svg")}
+                      className="object-cover"
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         <nav aria-label="Browse categories">

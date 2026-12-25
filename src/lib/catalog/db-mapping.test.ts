@@ -64,7 +64,7 @@ describe("db-mapping", () => {
       slug: "velvet-bags",
       name: "Velvet Bags",
       description: "",
-      image: "",
+      image: "/placeholders/category-1.svg",
       sortOrder: 1,
     });
     expect(mapDbCategory({ ...baseCategory, is_active: false })).toBeNull();

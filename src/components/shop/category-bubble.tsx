@@ -8,7 +8,11 @@ export interface CategoryBubbleProps {
   className?: string;
 }
 
+const CATEGORY_PLACEHOLDER_IMAGE = "/placeholders/category-1.svg";
+
 export function CategoryBubble({ category, className }: CategoryBubbleProps) {
+  const imageSrc = category.image.trim() || CATEGORY_PLACEHOLDER_IMAGE;
+
   return (
     <Link
       href={`/collections/${category.slug}`}
@@ -20,11 +24,11 @@ export function CategoryBubble({ category, className }: CategoryBubbleProps) {
       <div className="relative size-24 rounded-full border-2 border-dotted border-primary p-1 transition-colors group-hover:border-brand sm:size-28">
         <div className="relative size-full overflow-hidden rounded-full bg-muted">
           <Image
-            src={category.image}
+            src={imageSrc}
             alt=""
             fill
             sizes="112px"
-            unoptimized={category.image.endsWith(".svg")}
+            unoptimized={imageSrc.endsWith(".svg")}
             className="object-cover transition-transform duration-200 motion-safe:group-hover:scale-105"
           />
         </div>

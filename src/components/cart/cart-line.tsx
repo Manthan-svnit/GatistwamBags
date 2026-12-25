@@ -26,6 +26,7 @@ export function CartLine({
   const isOutOfStock = line.status === "out_of_stock";
   const productHref = `/products/${line.slug}`;
   const lineTotal = line.unitPricePaise * line.quantity;
+  const imageSrc = line.image.src.trim() || "/placeholders/bag-1.svg";
 
   return (
     <div className="flex gap-3 py-4 sm:gap-4">
@@ -38,11 +39,11 @@ export function CartLine({
         )}
       >
         <Image
-          src={line.image.src}
+          src={imageSrc}
           alt={line.image.alt}
           fill
           sizes={compact ? "72px" : "96px"}
-          unoptimized={line.image.src.endsWith(".svg")}
+          unoptimized={imageSrc.endsWith(".svg")}
           className={cn("object-cover", isOutOfStock && "opacity-50")}
         />
       </Link>

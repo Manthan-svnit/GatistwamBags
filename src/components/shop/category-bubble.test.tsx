@@ -20,4 +20,13 @@ describe("CategoryBubble", () => {
     expect(screen.getByRole("navigation", { name: "Shop by category" })).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(categories.length);
   });
+
+  it("falls back to placeholder image when category.image is empty", () => {
+    const { container } = render(
+      <CategoryBubble category={{ ...categories[0], image: "" }} />,
+    );
+    const img = container.querySelector("img");
+    expect(img).toBeInTheDocument();
+    expect(img?.getAttribute("src")).toContain("/placeholders/category-1.svg");
+  });
 });

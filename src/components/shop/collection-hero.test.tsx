@@ -45,5 +45,19 @@ describe("CollectionHero", () => {
       "aria-current",
       "page",
     );
+
+    rerender(
+      <CollectionHero
+        title="Velvet Bags"
+        breadcrumbs={[{ label: "Home", href: "/" }, { label: "Velvet Bags" }]}
+        productCount={2}
+        image={{ src: "", alt: "Velvet Bags" }}
+        categories={categories}
+        currentKey="all"
+      />,
+    );
+    expect(container.querySelector("img")?.getAttribute("src")).toContain(
+      "/placeholders/category-1.svg",
+    );
   });
 });

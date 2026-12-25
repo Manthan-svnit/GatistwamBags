@@ -43,8 +43,8 @@ export function ProductCard({
   const badges = getCardBadges(product);
   const displayPrice = getDisplayPrice(product);
   const priceRange = getPriceRange(product);
-  const primaryImage = product.images[0];
-  const secondaryImage = product.images[1];
+  const primaryImage = product.images[0]?.src.trim() ? product.images[0] : undefined;
+  const secondaryImage = product.images[1]?.src.trim() ? product.images[1] : undefined;
   const singleVariant = product.variants.length === 1;
 
   return (

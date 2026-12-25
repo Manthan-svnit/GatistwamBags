@@ -119,12 +119,17 @@ export function ProductsList({
         <p className="text-sm text-muted-foreground">
           {products.length} {products.length === 1 ? "product" : "products"}
         </p>
-        <Button asChild>
-          <Link href="/admin/products/new">
-            <Plus className="size-4" aria-hidden="true" />
-            <span>Add product</span>
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <Link href="/admin/products/import">Import CSV</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/admin/products/new">
+              <Plus className="size-4" aria-hidden="true" />
+              <span>Add product</span>
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {/* Filters */}
