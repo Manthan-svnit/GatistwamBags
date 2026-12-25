@@ -5,6 +5,10 @@ import { __resetCartStoreForTests, addItem, getItems } from "@/lib/cart/store";
 import { EMPTY_CART_SUMMARY, type CartSummary } from "@/lib/cart/types";
 import { CartContents } from "./cart-contents";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
+
 vi.mock("@/lib/cart/actions", () => ({
   resolveCartAction: vi.fn(),
 }));

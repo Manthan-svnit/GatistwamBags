@@ -133,6 +133,27 @@ export function SiteSettingsForm({ initialValues }: SiteSettingsFormProps) {
       </section>
 
       <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+        <h2 className="font-heading text-lg font-semibold text-primary">Shipping</h2>
+        <FormField
+          label="Standard shipping fee (₹)"
+          htmlFor="set-shipping-fee"
+          hint="Orders of ₹999 or more ship free. Leave blank to block checkout below ₹999."
+          error={fieldErrors.shipping_fee_rupees}
+        >
+          {(props) => (
+            <Input
+              {...props}
+              type="text"
+              inputMode="decimal"
+              value={values.shipping_fee_rupees}
+              onChange={(e) => update("shipping_fee_rupees", e.target.value)}
+              placeholder="e.g. 60.00"
+            />
+          )}
+        </FormField>
+      </section>
+
+      <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
         <h2 className="font-heading text-lg font-semibold text-primary">Social links</h2>
         <p className="text-xs text-muted-foreground">Leave blank to hide a link from the footer.</p>
         <FormField label="Instagram URL" htmlFor="set-ig" error={fieldErrors.social_instagram}>

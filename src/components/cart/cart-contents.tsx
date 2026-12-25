@@ -2,8 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ShoppingBag } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,13 +20,14 @@ export interface CartContentsProps {
 }
 
 export function CartContents({ layout, onNavigate, className }: CartContentsProps) {
+  const router = useRouter();
   const items = useCartItems();
   const { summary, isLoading, error, retry } = useCartSummary();
   const [announcement, setAnnouncement] = React.useState("");
 
-  // TODO(phase4): wire up real checkout flow.
   const handleCheckout = () => {
-    toast.info("Checkout arrives in Phase 4");
+    onNavigate?.();
+    router.push("/checkout");
   };
 
   if (items.length === 0) {

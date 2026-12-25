@@ -100,6 +100,7 @@ describe("admin content management pages", () => {
           social_instagram: "",
           social_facebook: "",
           social_pinterest: "",
+          shipping_fee_rupees: "",
         }}
       />,
     );

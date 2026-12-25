@@ -16,6 +16,7 @@ import {
   type ReviewFormInput,
   type ReviewStatus,
 } from "./content";
+import { parseRupeesToPaise } from "./products";
 
 export interface ContentActionResult {
   ok: boolean;
@@ -217,10 +218,19 @@ export async function saveSiteSettingsAction(
     };
   }
 
+  const shippingParsed = parseRupeesToPaise(parsed.data.shipping_fee_rupees);
+  if (!shippingParsed.ok) {
+    return {
+      ok: false,
+      error: shippingParsed.error,
+      fieldErrors: { shipping_fee_rupees: shippingParsed.error },
+    };
+  }
+
   const supabase = (await createSupabaseRouteClient()) as unknown as AdminContentDbClient;
   const rows = SITE_SETTING_KEYS.map((key) => ({
     key,
-    value: parsed.data[key],
+    value: key === "shipping_fee_paise" ? shippingParsed.value : parsed.data[key],
   }));
 
   const { error } = await supabase.from("site_settings").upsert(rows, { onConflict: "key" });
@@ -230,6 +240,7 @@ export async function saveSiteSettingsAction(
 
   revalidatePath("/", "layout");
   revalidatePath("/contact");
+  revalidatePath("/checkout");
   revalidatePath("/admin/content/settings");
   return { ok: true, message: "Site settings saved." };
 }

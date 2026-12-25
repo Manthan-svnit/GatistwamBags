@@ -22,6 +22,8 @@ export interface StorefrontSiteSettings {
   supportHours: string;
   whatsappMessage: string;
   socialLinks: SocialLink[];
+  /** Standard shipping fee in integer paise below ₹999, or null when unset. Never invented. */
+  shippingFeePaise: number | null;
 }
 
 export interface DbHeroSlideRow {
@@ -106,6 +108,14 @@ function isSafeExternalUrl(url: string): boolean {
   }
 }
 
+function readNonNegativeIntSetting(map: Map<string, unknown>, key: string): number | null {
+  const raw = map.get(key);
+  if (typeof raw === "number" && Number.isInteger(raw) && raw >= 0) {
+    return raw;
+  }
+  return null;
+}
+
 export function getSampleSiteSettings(): StorefrontSiteSettings {
   return {
     tagline: siteConfig.tagline,
@@ -117,6 +127,7 @@ export function getSampleSiteSettings(): StorefrontSiteSettings {
     supportHours: siteConfig.supportHours,
     whatsappMessage: siteConfig.whatsappMessage,
     socialLinks: sampleSocialLinks,
+    shippingFeePaise: null,
   };
 }
 
@@ -148,6 +159,7 @@ export function mapDbSiteSettings(rows: DbSiteSettingRow[]): StorefrontSiteSetti
     supportHours: readStringSetting(map, "support_hours") ?? siteConfig.supportHours,
     whatsappMessage: readStringSetting(map, "whatsapp_message") ?? siteConfig.whatsappMessage,
     socialLinks,
+    shippingFeePaise: readNonNegativeIntSetting(map, "shipping_fee_paise"),
   };
 }
 

@@ -6,6 +6,7 @@ import { CartDrawer } from "./cart-drawer";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
 vi.mock("@/lib/cart/actions", () => ({

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isValidInternalPath } from "@/lib/content/storefront-content";
+import { formatPaiseForInput, parseRupeesToPaise } from "./products";
 
 const optionalImageUrlSchema = z
   .string()
@@ -89,6 +90,7 @@ export const SITE_SETTING_KEYS = [
   "social_instagram",
   "social_facebook",
   "social_pinterest",
+  "shipping_fee_paise",
 ] as const;
 
 export const siteSettingsFormSchema = z.object({
@@ -108,6 +110,16 @@ export const siteSettingsFormSchema = z.object({
   social_instagram: optionalExternalUrlSchema,
   social_facebook: optionalExternalUrlSchema,
   social_pinterest: optionalExternalUrlSchema,
+  shipping_fee_rupees: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .refine((val) => {
+      if (!val) return true;
+      const parsed = parseRupeesToPaise(val);
+      return parsed.ok && parsed.value !== null && parsed.value >= 0;
+    }, "Enter a valid non-negative rupee amount (up to 2 decimal places)."),
 });
 
 export type SiteSettingsFormInput = z.input<typeof siteSettingsFormSchema>;
@@ -181,6 +193,7 @@ export interface AdminSiteSettingsValues {
   social_instagram: string;
   social_facebook: string;
   social_pinterest: string;
+  shipping_fee_rupees: string;
 }
 
 export interface AdminContentDbClient {
@@ -306,25 +319,34 @@ export async function getAdminSiteSettings(
   const result = await client.from("site_settings").select("key, value");
   if (result.error) throw new Error(`Could not load site settings: ${result.error.message}`);
 
-  const map = new Map<string, string>();
+  const map = new Map<string, unknown>();
   for (const row of (result.data ?? []) as Array<{ key: string; value: unknown }>) {
-    if (typeof row.value === "string") {
-      map.set(row.key, row.value);
-    }
+    map.set(row.key, row.value);
   }
 
+  const readStr = (key: string) => {
+    const val = map.get(key);
+    return typeof val === "string" ? val : "";
+  };
+  const rawShipping = map.get("shipping_fee_paise");
+  const shippingFeeRupees =
+    typeof rawShipping === "number" && Number.isInteger(rawShipping) && rawShipping >= 0
+      ? formatPaiseForInput(rawShipping)
+      : "";
+
   return {
-    tagline: map.get("tagline") ?? "",
-    business_name: map.get("business_name") ?? "",
-    gstin: map.get("gstin") ?? "",
-    email: map.get("email") ?? "",
-    phone: map.get("phone") ?? "",
-    address: map.get("address") ?? "",
-    support_hours: map.get("support_hours") ?? "",
-    whatsapp_message: map.get("whatsapp_message") ?? "",
-    social_instagram: map.get("social_instagram") ?? "",
-    social_facebook: map.get("social_facebook") ?? "",
-    social_pinterest: map.get("social_pinterest") ?? "",
+    tagline: readStr("tagline"),
+    business_name: readStr("business_name"),
+    gstin: readStr("gstin"),
+    email: readStr("email"),
+    phone: readStr("phone"),
+    address: readStr("address"),
+    support_hours: readStr("support_hours"),
+    whatsapp_message: readStr("whatsapp_message"),
+    social_instagram: readStr("social_instagram"),
+    social_facebook: readStr("social_facebook"),
+    social_pinterest: readStr("social_pinterest"),
+    shipping_fee_rupees: shippingFeeRupees,
   };
 }
 
