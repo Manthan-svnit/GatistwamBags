@@ -36,6 +36,15 @@ export function readCatalogSource(sourceEnv: Record<string, string | undefined> 
   return sourceEnv.CATALOG_SOURCE === "supabase" ? "supabase" : "sample";
 }
 
+export function getSupabaseAuthEnv(
+  sourceEnv: Record<string, string | undefined> = process.env,
+): { SUPABASE_URL: string; SUPABASE_ANON_KEY: string } {
+  return supabaseConfigSchema.parse({
+    SUPABASE_URL: sourceEnv.SUPABASE_URL,
+    SUPABASE_ANON_KEY: sourceEnv.SUPABASE_ANON_KEY,
+  });
+}
+
 export function getServerEnv(sourceEnv: Record<string, string | undefined> = process.env): ServerEnv {
   const mode = readCatalogSource(sourceEnv);
 
@@ -45,10 +54,7 @@ export function getServerEnv(sourceEnv: Record<string, string | undefined> = pro
     };
   }
 
-  const parsed = supabaseConfigSchema.parse({
-    SUPABASE_URL: sourceEnv.SUPABASE_URL,
-    SUPABASE_ANON_KEY: sourceEnv.SUPABASE_ANON_KEY,
-  });
+  const parsed = getSupabaseAuthEnv(sourceEnv);
 
   return {
     CATALOG_SOURCE: "supabase",

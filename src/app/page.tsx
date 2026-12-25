@@ -10,7 +10,7 @@ import { CategoryBubbleRow } from "@/components/shop/category-bubble";
 import { ProductCarousel } from "@/components/shop/product-carousel";
 import { SectionHeader } from "@/components/shop/section-header";
 import { heroSlides, story, trustItems, whyItems } from "@/config/home";
-import { buildCollectionBanners, catalog } from "@/lib/catalog";
+import { buildCollectionBanners, catalog, resolveHeroSlides } from "@/lib/catalog";
 import { buildOrganizationJsonLd, buildWebSiteJsonLd, serializeJsonLd } from "@/lib/seo/json-ld";
 import { getSiteUrl } from "@/lib/seo/site-url";
 
@@ -30,6 +30,7 @@ export default async function HomePage() {
     catalog.getTestimonials(3),
   ]);
 
+  const resolvedSlides = resolveHeroSlides(heroSlides, categories);
   const banners = buildCollectionBanners(categories, [
     ...featuredProducts,
     ...newProducts,
@@ -55,7 +56,7 @@ export default async function HomePage() {
       />
       <h1 className="sr-only">Gatistwam: handmade eco-friendly bags</h1>
 
-      <HeroSlider slides={heroSlides} />
+      <HeroSlider slides={resolvedSlides} />
 
       <TrustStrip items={trustItems} />
 

@@ -1,0 +1,104 @@
+import { redirect } from "next/navigation";
+import { getSafeRedirectPath } from "./safe-redirect";
+import { createSupabaseServerClient } from "./supabase-server";
+
+export interface AdminUser {
+  userId: string;
+  email: string;
+  role: "owner" | "admin";
+}
+
+interface AdminRow {
+  user_id: string;
+  email: string;
+  role: string;
+}
+
+export interface AuthAdminClient {
+  auth: {
+    getUser(): Promise<{
+      data: { user: { id: string; email?: string } | null };
+      error: { message: string } | null;
+    }>;
+  };
+  from(table: string): {
+    select(columns: string): {
+      eq(
+        column: string,
+        value: string,
+      ): {
+        maybeSingle(): Promise<{
+          data: AdminRow | null;
+          error: { message: string } | null;
+        }>;
+      };
+    };
+  };
+}
+
+export type AdminAccessResult =
+  | { ok: true; admin: AdminUser }
+  | { ok: false; reason: "unauthenticated" }
+  | { ok: false; reason: "forbidden"; userId: string }
+  | { ok: false; reason: "error"; message: string };
+
+export async function checkAdminAccess(client: AuthAdminClient): Promise<AdminAccessResult> {
+  const { data, error } = await client.auth.getUser();
+  if (error || !data.user) {
+    return { ok: false, reason: "unauthenticated" };
+  }
+
+  const adminQuery = await client
+    .from("admin_users")
+    .select("user_id, email, role")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+
+  if (adminQuery.error) {
+    return { ok: false, reason: "error", message: adminQuery.error.message };
+  }
+
+  const row = adminQuery.data;
+  if (!row || (row.role !== "owner" && row.role !== "admin")) {
+    return { ok: false, reason: "forbidden", userId: data.user.id };
+  }
+
+  return {
+    ok: true,
+    admin: {
+      userId: row.user_id,
+      email: row.email,
+      role: row.role,
+    },
+  };
+}
+
+export async function getCurrentAdmin(): Promise<AdminUser | null> {
+  const supabase = await createSupabaseServerClient();
+  const result = await checkAdminAccess(supabase as unknown as AuthAdminClient);
+  return result.ok ? result.admin : null;
+}
+
+export async function requireAdmin(options?: { next?: string }): Promise<AdminUser> {
+  const supabase = await createSupabaseServerClient();
+  const result = await checkAdminAccess(supabase as unknown as AuthAdminClient);
+
+  if (result.ok) {
+    return result.admin;
+  }
+
+  if (result.reason === "unauthenticated") {
+    const safeNext = options?.next ? getSafeRedirectPath(options.next, "/admin") : "/admin";
+    const target =
+      safeNext !== "/admin"
+        ? `/admin/login?next=${encodeURIComponent(safeNext)}`
+        : "/admin/login";
+    redirect(target);
+  }
+
+  if (result.reason === "forbidden") {
+    redirect("/admin/login?error=not_authorized");
+  }
+
+  throw new Error(`Unable to verify admin access: ${result.message}`);
+}

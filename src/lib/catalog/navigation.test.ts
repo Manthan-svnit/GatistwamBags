@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { heroSlides } from "@/config/home";
 import { categories as sampleCategories } from "./data/categories";
 import { products as sampleProducts } from "./data/products";
-import { buildCollectionBanners, buildFooterGroups, buildNavItems } from "./navigation";
+import {
+  buildCollectionBanners,
+  buildFooterGroups,
+  buildNavItems,
+  resolveHeroSlides,
+} from "./navigation";
 import type { Category, Product } from "./types";
 
 describe("catalog navigation builders", () => {
@@ -90,5 +96,20 @@ describe("catalog navigation builders", () => {
       { label: "Reviews", href: "/reviews" },
     ]);
     expect(buildCollectionBanners([], [])).toEqual([]);
+  });
+
+  it("rewrites hero slide category links to /collections/all when categories are missing", () => {
+    const sampleResolved = resolveHeroSlides(heroSlides, sampleCategories);
+    expect(sampleResolved[0].ctaHref).toBe("/collections/tote-bags");
+    expect(sampleResolved[1].ctaHref).toBe("/new");
+    expect(sampleResolved[2].ctaHref).toBe("/collections/hampers");
+
+    const supabaseCategories: Category[] = [
+      { id: "c1", slug: "velvet-bags", name: "Velvet Bags", description: "", image: "", sortOrder: 1 },
+    ];
+    const supabaseResolved = resolveHeroSlides(heroSlides, supabaseCategories);
+    expect(supabaseResolved[0].ctaHref).toBe("/collections/all");
+    expect(supabaseResolved[1].ctaHref).toBe("/new");
+    expect(supabaseResolved[2].ctaHref).toBe("/collections/all");
   });
 });

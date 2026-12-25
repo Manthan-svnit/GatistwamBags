@@ -1,0 +1,68 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const exchangeCodeForSession = vi.fn();
+const signOut = vi.fn();
+const getUser = vi.fn();
+const maybeSingle = vi.fn();
+
+vi.mock("@/lib/auth/supabase-server", () => ({
+  createSupabaseRouteClient: async () => ({
+    auth: {
+      exchangeCodeForSession,
+      signOut,
+      getUser,
+    },
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle,
+        }),
+      }),
+    }),
+  }),
+}));
+
+describe("GET /auth/callback", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("redirects to login with error when code is missing", async () => {
+    const { GET } = await import("./route");
+    const response = await GET(new Request("https://gatistwam.in/auth/callback"));
+    expect(response.headers.get("location")).toBe(
+      "https://gatistwam.in/admin/login?error=oauth_failed",
+    );
+  });
+
+  it("signs out and rejects non-admin users after OAuth exchange", async () => {
+    exchangeCodeForSession.mockResolvedValue({ error: null });
+    getUser.mockResolvedValue({ data: { user: { id: "u-non-admin" } }, error: null });
+    maybeSingle.mockResolvedValue({ data: null, error: null });
+
+    const { GET } = await import("./route");
+    const response = await GET(new Request("https://gatistwam.in/auth/callback?code=abc"));
+
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(response.headers.get("location")).toBe(
+      "https://gatistwam.in/admin/login?error=not_authorized",
+    );
+  });
+
+  it("sanitizes open redirects and sends verified admins to /admin", async () => {
+    exchangeCodeForSession.mockResolvedValue({ error: null });
+    getUser.mockResolvedValue({ data: { user: { id: "u-admin" } }, error: null });
+    maybeSingle.mockResolvedValue({
+      data: { user_id: "u-admin", email: "admin@gatistwam.in", role: "owner" },
+      error: null,
+    });
+
+    const { GET } = await import("./route");
+    const response = await GET(
+      new Request("https://gatistwam.in/auth/callback?code=abc&next=https://evil.com/steal"),
+    );
+
+    expect(signOut).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe("https://gatistwam.in/admin");
+  });
+});

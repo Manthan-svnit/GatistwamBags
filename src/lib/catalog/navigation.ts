@@ -1,4 +1,4 @@
-import type { CollectionBannerItem } from "@/config/home";
+import type { CollectionBannerItem, HeroSlide } from "@/config/home";
 import { footerGroups as staticFooterGroups, type FooterGroup, type NavItem } from "@/config/site";
 import type { Category, Product } from "./types";
 
@@ -59,4 +59,22 @@ export function buildCollectionBanners(
   }
 
   return banners;
+}
+
+export function resolveHeroSlides(slides: HeroSlide[], categories: Category[]): HeroSlide[] {
+  const validSlugs = new Set(categories.map((category) => category.slug));
+
+  return slides.map((slide) => {
+    const match = slide.ctaHref.match(/^\/collections\/([^/?#]+)(.*)$/);
+    if (!match) return slide;
+    const slug = match[1];
+    const rest = match[2] ?? "";
+    if (slug === "all" || validSlugs.has(slug)) {
+      return slide;
+    }
+    return {
+      ...slide,
+      ctaHref: `/collections/all${rest}`,
+    };
+  });
 }

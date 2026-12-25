@@ -23,6 +23,9 @@ vi.mock("@/components/layout/floating-buttons", () => ({
 vi.mock("@/components/cart/cart-drawer", () => ({
   CartDrawer: () => null,
 }));
+vi.mock("@/components/layout/storefront-chrome", () => ({
+  StorefrontOnly: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+}));
 vi.mock("@/components/ui/sonner", () => ({
   Toaster: () => null,
 }));

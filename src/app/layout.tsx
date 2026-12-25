@@ -6,6 +6,7 @@ import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { FloatingButtons } from "@/components/layout/floating-buttons";
 import { Footer } from "@/components/layout/footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { StorefrontOnly } from "@/components/layout/storefront-chrome";
 import { Toaster } from "@/components/ui/sonner";
 import { seoConfig } from "@/config/seo";
 import { buildFooterGroups, buildNavItems, catalog } from "@/lib/catalog";
@@ -67,16 +68,20 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <AnnouncementBar />
-        <SiteHeader navItems={navItems} />
+        <StorefrontOnly>
+          <AnnouncementBar />
+          <SiteHeader navItems={navItems} />
+        </StorefrontOnly>
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <Footer groups={footerGroups} />
-        <FloatingButtons />
-        <Suspense fallback={null}>
-          <CartDrawer />
-        </Suspense>
+        <StorefrontOnly>
+          <Footer groups={footerGroups} />
+          <FloatingButtons />
+          <Suspense fallback={null}>
+            <CartDrawer />
+          </Suspense>
+        </StorefrontOnly>
         <Toaster />
       </body>
     </html>
