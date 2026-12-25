@@ -53,18 +53,38 @@ const categorySchema = z.object({
 });
 
 const imageSchema = z.union([
-  z.string().trim().min(1).transform((file) => ({ file, alt: null })),
+  z
+    .string()
+    .trim()
+    .min(1)
+    .transform((value) =>
+      value.startsWith("http://") || value.startsWith("https://")
+        ? { url: value, file: null, publicId: null, alt: null }
+        : { file: value, url: null, publicId: null, alt: null },
+    ),
   z
     .object({
       file: z.string().trim().min(1).optional(),
       filename: z.string().trim().min(1).optional(),
+      url: z
+        .string()
+        .trim()
+        .url("Image url must be a valid URL")
+        .refine((v) => v.startsWith("http://") || v.startsWith("https://"), {
+          message: "Image url must start with http:// or https://",
+        })
+        .optional(),
+      publicId: optionalText,
+      public_id: optionalText,
       alt: optionalText,
     })
-    .refine((value) => Boolean(value.file || value.filename), {
-      message: "Image entry must specify file or filename",
+    .refine((value) => Boolean(value.url || value.file || value.filename), {
+      message: "Image entry must specify url, file, or filename",
     })
     .transform((value) => ({
-      file: value.file ?? value.filename,
+      url: value.url ?? null,
+      file: value.url ? null : (value.file ?? value.filename ?? null),
+      publicId: value.publicId ?? value.public_id ?? null,
       alt: value.alt,
     })),
 ]);
@@ -170,17 +190,43 @@ function loadAndValidateCatalogue() {
   return parsed.data;
 }
 
+function derivePublicIdFromUrl(imageUrl) {
+  const parsed = new URL(imageUrl);
+  const marker = "/image/upload/";
+  const idx = parsed.pathname.indexOf(marker);
+  let rest = idx === -1 ? parsed.pathname.replace(/^\/+/, "") : parsed.pathname.slice(idx + marker.length);
+  // Strip optional Cloudinary version prefix like v1798102222/
+  rest = rest.replace(/^v\d+\//, "");
+  // Strip file extension
+  rest = rest.replace(/\.[a-z0-9]+$/i, "");
+  return rest || path.parse(parsed.pathname).name;
+}
+
 function collectReferencedImages(catalogue) {
-  const files = new Set();
+  const localFiles = new Set();
+  const remoteUrls = new Set();
   for (const category of catalogue.categories) {
-    if (category.image) files.add(category.image);
+    if (category.image) {
+      if (category.image.startsWith("http://") || category.image.startsWith("https://")) {
+        remoteUrls.add(category.image);
+      } else {
+        localFiles.add(category.image);
+      }
+    }
   }
   for (const product of catalogue.products) {
     for (const img of product.images ?? []) {
-      files.add(img.file);
+      if (img.url) {
+        remoteUrls.add(img.url);
+      } else if (img.file) {
+        localFiles.add(img.file);
+      }
     }
   }
-  return Array.from(files);
+  return {
+    localFiles: Array.from(localFiles),
+    remoteUrls: Array.from(remoteUrls),
+  };
 }
 
 function guessMimeType(filePath) {
@@ -234,23 +280,26 @@ async function uploadToCloudinary(fileName, { cloudName, apiKey, apiSecret }) {
 
 function runDryRun() {
   const catalogue = loadAndValidateCatalogue();
-  const referencedImages = collectReferencedImages(catalogue);
-  const missingImages = referencedImages.filter(
+  const { localFiles, remoteUrls } = collectReferencedImages(catalogue);
+  const missingImages = localFiles.filter(
     (fileName) => !fs.existsSync(path.join(SEED_IMAGES_DIR, fileName)),
   );
 
   console.log("=== Seed dry run plan ===");
   console.log(`Categories: ${catalogue.categories.length}`);
   console.log(`Products: ${catalogue.products.length}`);
-  console.log(`Referenced images: ${referencedImages.length}`);
+  console.log(`Local images to upload: ${localFiles.length}`);
+  console.log(`Existing Cloudinary URLs (no re-upload): ${remoteUrls.length}`);
 
   for (const product of catalogue.products) {
     const variants = product.variants ?? [];
     const images = product.images ?? [];
     const totalStock = variants.reduce((sum, v) => sum + (v.stock ?? 0), 0);
     const cat = product.categorySlug ?? product.category_slug ?? "(none)";
+    const localCount = images.filter((i) => Boolean(i.file)).length;
+    const urlCount = images.filter((i) => Boolean(i.url)).length;
     console.log(
-      `  - ${product.slug} | category=${cat} | variants=${variants.length} | images=${images.length} | stock=${totalStock}`,
+      `  - ${product.slug} | category=${cat} | variants=${variants.length} | images=${images.length} (url=${urlCount}, local=${localCount}) | stock=${totalStock}`,
     );
   }
 
@@ -332,17 +381,15 @@ async function runVerify() {
 }
 
 async function runSeed() {
-  requireEnv([
-    "SUPABASE_URL",
-    "SUPABASE_SERVICE_ROLE_KEY",
-    "CLOUDINARY_CLOUD_NAME",
-    "CLOUDINARY_API_KEY",
-    "CLOUDINARY_API_SECRET",
-  ]);
-
   const catalogue = loadAndValidateCatalogue();
-  const referencedImages = collectReferencedImages(catalogue);
-  const missingImages = referencedImages.filter(
+  const { localFiles, remoteUrls } = collectReferencedImages(catalogue);
+  const requiredVars = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"];
+  if (localFiles.length > 0) {
+    requiredVars.push("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET");
+  }
+  requireEnv(requiredVars);
+
+  const missingImages = localFiles.filter(
     (fileName) => !fs.existsSync(path.join(SEED_IMAGES_DIR, fileName)),
   );
   if (missingImages.length > 0) {
@@ -350,16 +397,18 @@ async function runSeed() {
     process.exit(1);
   }
 
-  // 1. Upload referenced images to Cloudinary
+  // 1. Upload only local image files to Cloudinary; reuse existing URLs directly
   const uploadedByFile = new Map();
-  const cloudinaryCreds = {
-    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
-    apiKey: process.env.CLOUDINARY_API_KEY,
-    apiSecret: process.env.CLOUDINARY_API_SECRET,
-  };
-  for (const fileName of referencedImages) {
-    const uploaded = await uploadToCloudinary(fileName, cloudinaryCreds);
-    uploadedByFile.set(fileName, uploaded);
+  if (localFiles.length > 0) {
+    const cloudinaryCreds = {
+      cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+      apiKey: process.env.CLOUDINARY_API_KEY,
+      apiSecret: process.env.CLOUDINARY_API_SECRET,
+    };
+    for (const fileName of localFiles) {
+      const uploaded = await uploadToCloudinary(fileName, cloudinaryCreds);
+      uploadedByFile.set(fileName, uploaded);
+    }
   }
 
   // 2. Seed Supabase with service role key
@@ -369,20 +418,26 @@ async function runSeed() {
 
   let categoriesSeeded = 0;
   let productsSeeded = 0;
+  let productsUpdated = 0;
   let imagesSeeded = 0;
-  let variantsSeeded = 0;
+  let variantsInserted = 0;
+  let variantsSkipped = 0;
 
   const categoryIdBySlug = new Map();
 
   if (catalogue.categories.length > 0) {
     const categoryRows = catalogue.categories.map((cat, index) => {
-      const uploaded = cat.image ? uploadedByFile.get(cat.image) : null;
+      const isRemote =
+        cat.image && (cat.image.startsWith("http://") || cat.image.startsWith("https://"));
+      const uploaded = !isRemote && cat.image ? uploadedByFile.get(cat.image) : null;
       return {
         slug: cat.slug,
         name: cat.name,
         description: cat.description,
-        image_url: uploaded?.secure_url ?? null,
-        image_public_id: uploaded?.public_id ?? null,
+        image_url: isRemote ? cat.image : (uploaded?.secure_url ?? null),
+        image_public_id: isRemote
+          ? derivePublicIdFromUrl(cat.image)
+          : (uploaded?.public_id ?? null),
         sort_order: cat.sortOrder ?? cat.sort_order ?? index,
         is_active: cat.isActive ?? cat.is_active ?? true,
       };
@@ -424,6 +479,22 @@ async function runSeed() {
     }
   }
 
+  // Look up existing products so re-runs never overwrite status
+  const productSlugs = catalogue.products.map((p) => p.slug);
+  const existingProductBySlug = new Map();
+  if (productSlugs.length > 0) {
+    const { data: existingProducts, error: existingProdError } = await supabase
+      .from("products")
+      .select("id, slug, status")
+      .in("slug", productSlugs);
+    if (existingProdError) {
+      throw new Error(`Failed to look up existing products: ${existingProdError.message}`);
+    }
+    for (const row of existingProducts ?? []) {
+      existingProductBySlug.set(row.slug, row);
+    }
+  }
+
   for (const product of catalogue.products) {
     const categorySlug = product.categorySlug ?? product.category_slug ?? null;
     let categoryId = null;
@@ -437,56 +508,81 @@ async function runSeed() {
       categoryId = categoryIdBySlug.get(categorySlug);
     }
 
-    const { data: upsertedProduct, error: prodError } = await supabase
-      .from("products")
-      .upsert(
-        {
-          slug: product.slug,
-          name: product.name,
-          category_id: categoryId,
-          short_description: product.shortDescription ?? product.short_description ?? null,
-          description: product.description,
-          material: product.material,
-          dimensions: product.dimensions,
-          care: product.care,
-          badges: product.badges ?? [],
-          is_new: product.isNew ?? product.is_new ?? false,
-          is_featured: product.isFeatured ?? product.is_featured ?? false,
-          is_best_seller: product.isBestSeller ?? product.is_best_seller ?? false,
-          status: product.status ?? "draft",
-        },
-        { onConflict: "slug" },
-      )
-      .select("id, slug")
-      .single();
+    const baseProductFields = {
+      name: product.name,
+      category_id: categoryId,
+      short_description: product.shortDescription ?? product.short_description ?? null,
+      description: product.description,
+      material: product.material,
+      dimensions: product.dimensions,
+      care: product.care,
+      badges: product.badges ?? [],
+      is_new: product.isNew ?? product.is_new ?? false,
+      is_featured: product.isFeatured ?? product.is_featured ?? false,
+      is_best_seller: product.isBestSeller ?? product.is_best_seller ?? false,
+    };
 
-    if (prodError || !upsertedProduct) {
-      throw new Error(`Failed to upsert product "${product.slug}": ${prodError?.message ?? "no row returned"}`);
+    const existingProduct = existingProductBySlug.get(product.slug);
+    let productId;
+
+    if (existingProduct) {
+      // Preserve existing status on re-run
+      const { error: updateError } = await supabase
+        .from("products")
+        .update(baseProductFields)
+        .eq("id", existingProduct.id);
+      if (updateError) {
+        throw new Error(`Failed to update product "${product.slug}": ${updateError.message}`);
+      }
+      productId = existingProduct.id;
+      productsUpdated += 1;
+    } else {
+      const { data: insertedProduct, error: insertError } = await supabase
+        .from("products")
+        .insert({
+          slug: product.slug,
+          ...baseProductFields,
+          status: product.status ?? "draft",
+        })
+        .select("id, slug")
+        .single();
+      if (insertError || !insertedProduct) {
+        throw new Error(
+          `Failed to insert product "${product.slug}": ${insertError?.message ?? "no row returned"}`,
+        );
+      }
+      productId = insertedProduct.id;
+      productsSeeded += 1;
     }
 
-    productsSeeded += 1;
-
-    // Replace product images (delete then insert)
+    // Replace product images (delete then insert, deduplicated by url)
     const { error: delImgError } = await supabase
       .from("product_images")
       .delete()
-      .eq("product_id", upsertedProduct.id);
+      .eq("product_id", productId);
     if (delImgError) {
       throw new Error(`Failed to clear images for "${product.slug}": ${delImgError.message}`);
     }
 
-    const productImages = product.images ?? [];
-    if (productImages.length > 0) {
-      const imageRows = productImages.map((img, index) => {
-        const uploaded = uploadedByFile.get(img.file);
-        return {
-          product_id: upsertedProduct.id,
-          public_id: uploaded.public_id,
-          url: uploaded.secure_url,
-          alt: img.alt,
-          sort_order: index,
-        };
+    const seenUrls = new Set();
+    const imageRows = [];
+    for (const img of product.images ?? []) {
+      const resolvedUrl = img.url ?? uploadedByFile.get(img.file)?.secure_url;
+      const resolvedPublicId = img.url
+        ? (img.publicId ?? derivePublicIdFromUrl(img.url))
+        : uploadedByFile.get(img.file)?.public_id;
+      if (!resolvedUrl || !resolvedPublicId || seenUrls.has(resolvedUrl)) continue;
+      seenUrls.add(resolvedUrl);
+      imageRows.push({
+        product_id: productId,
+        public_id: resolvedPublicId,
+        url: resolvedUrl,
+        alt: img.alt,
+        sort_order: imageRows.length,
       });
+    }
+
+    if (imageRows.length > 0) {
       const { error: insImgError } = await supabase.from("product_images").insert(imageRows);
       if (insImgError) {
         throw new Error(`Failed to insert images for "${product.slug}": ${insImgError.message}`);
@@ -494,11 +590,11 @@ async function runSeed() {
       imagesSeeded += imageRows.length;
     }
 
-    // Upsert variants on sku
+    // Insert only new variants by sku; never overwrite stock or prices of existing variants
     const variants = product.variants ?? [];
     if (variants.length > 0) {
-      const variantRows = variants.map((variant, index) => ({
-        product_id: upsertedProduct.id,
+      const normalizedVariants = variants.map((variant, index) => ({
+        product_id: productId,
         sku: variant.sku ?? `${product.slug}-v${index + 1}`,
         label: variant.label,
         color: variant.color,
@@ -509,22 +605,39 @@ async function runSeed() {
         sort_order: variant.sortOrder ?? index,
         is_active: variant.isActive,
       }));
-      const { error: varError } = await supabase
+
+      const skus = normalizedVariants.map((v) => v.sku);
+      const { data: existingVariants, error: existingVarError } = await supabase
         .from("product_variants")
-        .upsert(variantRows, { onConflict: "sku" });
-      if (varError) {
-        throw new Error(`Failed to upsert variants for "${product.slug}": ${varError.message}`);
+        .select("sku")
+        .in("sku", skus);
+      if (existingVarError) {
+        throw new Error(
+          `Failed to look up existing variants for "${product.slug}": ${existingVarError.message}`,
+        );
       }
-      variantsSeeded += variantRows.length;
+
+      const existingSkus = new Set((existingVariants ?? []).map((v) => v.sku));
+      const newVariants = normalizedVariants.filter((v) => !existingSkus.has(v.sku));
+      variantsSkipped += normalizedVariants.length - newVariants.length;
+
+      if (newVariants.length > 0) {
+        const { error: varError } = await supabase.from("product_variants").insert(newVariants);
+        if (varError) {
+          throw new Error(`Failed to insert variants for "${product.slug}": ${varError.message}`);
+        }
+        variantsInserted += newVariants.length;
+      }
     }
   }
 
   console.log("=== Seed summary ===");
-  console.log(`Images uploaded: ${uploadedByFile.size}`);
+  console.log(`Local images uploaded: ${uploadedByFile.size}`);
+  console.log(`Existing Cloudinary URLs reused: ${remoteUrls.length}`);
   console.log(`Categories upserted: ${categoriesSeeded}`);
-  console.log(`Products upserted: ${productsSeeded}`);
+  console.log(`Products inserted: ${productsSeeded} | updated (status preserved): ${productsUpdated}`);
   console.log(`Product images replaced: ${imagesSeeded}`);
-  console.log(`Product variants upserted: ${variantsSeeded}`);
+  console.log(`Product variants inserted: ${variantsInserted} | skipped (existing price/stock preserved): ${variantsSkipped}`);
 }
 
 async function main() {

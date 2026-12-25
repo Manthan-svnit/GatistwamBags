@@ -40,8 +40,12 @@
       "isBestSeller": false,
       "images": [
         {
-          "file": "royal-x-bag-1.jpeg",
+          "url": "https://res.cloudinary.com/ept7egv6/image/upload/v1798102222/WhatsApp_Image_2026-12-24_at_1.03.18_PM_3.jpg",
           "alt": "Royal X velvet bag with a red X and diamond pattern"
+        },
+        {
+          "url": "https://res.cloudinary.com/ept7egv6/image/upload/v1798102212/WhatsApp_Image_2026-12-24_at_1.03.17_PM.jpg",
+          "alt": "Royal X velvet bag alternate view"
         }
       ],
       "variants": [
@@ -123,8 +127,12 @@
       "isBestSeller": false,
       "images": [
         {
-          "file": "blue-blossom-1.jpeg",
+          "url": "https://res.cloudinary.com/ept7egv6/image/upload/v1798102229/WhatsApp_Image_2026-12-24_at_1.03.18_PM_4.jpg",
           "alt": "Blue Blossom velvet bag with a white floral print"
+        },
+        {
+          "url": "https://res.cloudinary.com/ept7egv6/image/upload/v1798102188/WhatsApp_Image_2026-12-24_at_1.03.17_PM_1.jpg",
+          "alt": "Blue Blossom velvet bag alternate view"
         }
       ],
       "variants": [
@@ -156,8 +164,12 @@
       "isBestSeller": false,
       "images": [
         {
-          "file": "floral-majesty-1.jpeg",
+          "url": "https://res.cloudinary.com/ept7egv6/image/upload/v1798102247/WhatsApp_Image_2026-12-24_at_1.03.18_PM_5.jpg",
           "alt": "Floral Majesty velvet bag with a floral print"
+        },
+        {
+          "url": "https://res.cloudinary.com/ept7egv6/image/upload/v1798102205/WhatsApp_Image_2026-12-24_at_1.03.17_PM_2.jpg",
+          "alt": "Floral Majesty velvet bag alternate view"
         }
       ],
       "variants": [
@@ -189,7 +201,7 @@
       "isBestSeller": false,
       "images": [
         {
-          "file": "classic-cotton-carry-bag-1.jpeg",
+          "url": "https://res.cloudinary.com/ept7egv6/image/upload/v1798120381/gatistwam/products/classic-cotton-carry-bag-1.jpg",
           "alt": "Off-white cotton carry bag with green handles"
         }
       ],
@@ -224,6 +236,14 @@
         {
           "file": "vegetable-storage-bag-1.jpeg",
           "alt": "Off-white cotton drawstring vegetable storage bag with a vegetable print"
+        },
+        {
+          "url": "https://res.cloudinary.com/ept7egv6/image/upload/v1798102218/WhatsApp_Image_2026-12-24_at_1.03.18_PM_2.jpg",
+          "alt": "Vegetable storage bag alternate view"
+        },
+        {
+          "url": "https://res.cloudinary.com/ept7egv6/image/upload/v1798102251/WhatsApp_Image_2026-12-24_at_1.03.18_PM.jpg",
+          "alt": "Vegetable storage bag detail view"
         }
       ],
       "variants": [
