@@ -8,6 +8,18 @@ export interface AdminUser {
   role: "owner" | "admin";
 }
 
+export interface AccountUser {
+  userId: string;
+  email: string;
+  fullName: string | null;
+}
+
+export interface AccountSessionStatus {
+  user: AccountUser | null;
+  admin: AdminUser | null;
+  error?: string;
+}
+
 interface AdminRow {
   user_id: string;
   email: string;
@@ -17,7 +29,13 @@ interface AdminRow {
 export interface AuthAdminClient {
   auth: {
     getUser(): Promise<{
-      data: { user: { id: string; email?: string } | null };
+      data: {
+        user: {
+          id: string;
+          email?: string;
+          user_metadata?: Record<string, unknown>;
+        } | null;
+      };
       error: { message: string } | null;
     }>;
   };
@@ -71,6 +89,54 @@ export async function checkAdminAccess(client: AuthAdminClient): Promise<AdminAc
       role: row.role,
     },
   };
+}
+
+export async function getAccountSessionFromClient(
+  client: AuthAdminClient,
+): Promise<AccountSessionStatus> {
+  const { data, error } = await client.auth.getUser();
+  if (error || !data.user) {
+    return { user: null, admin: null };
+  }
+
+  const rawFullName = data.user.user_metadata?.full_name;
+  const fullName =
+    typeof rawFullName === "string" && rawFullName.trim().length > 0 ? rawFullName.trim() : null;
+
+  const user: AccountUser = {
+    userId: data.user.id,
+    email: data.user.email ?? "",
+    fullName,
+  };
+
+  const adminQuery = await client
+    .from("admin_users")
+    .select("user_id, email, role")
+    .eq("user_id", data.user.id)
+    .maybeSingle();
+
+  if (adminQuery.error) {
+    return { user, admin: null, error: adminQuery.error.message };
+  }
+
+  const row = adminQuery.data;
+  if (!row || (row.role !== "owner" && row.role !== "admin")) {
+    return { user, admin: null };
+  }
+
+  return {
+    user,
+    admin: {
+      userId: row.user_id,
+      email: row.email,
+      role: row.role,
+    },
+  };
+}
+
+export async function getCurrentAccountSession(): Promise<AccountSessionStatus> {
+  const supabase = await createSupabaseServerClient();
+  return getAccountSessionFromClient(supabase as unknown as AuthAdminClient);
 }
 
 export async function getCurrentAuthStatus(): Promise<AdminAccessResult> {

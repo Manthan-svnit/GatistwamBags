@@ -11,6 +11,7 @@ import { createSupabaseRouteClient } from "./supabase-server";
 
 export interface LoginActionState {
   error?: string;
+  success?: string;
 }
 
 const passwordLoginSchema = z.object({
@@ -18,6 +19,26 @@ const passwordLoginSchema = z.object({
   password: z.string().min(1, "Enter your password."),
   next: z.string().optional(),
 });
+
+const customerSignUpSchema = z.object({
+  fullName: z.string().trim().min(1, "Enter your name.").max(80, "Name is too long."),
+  email: z.string().trim().email("Enter a valid email address."),
+  password: z.string().min(8, "Password must be at least 8 characters.").max(128),
+});
+
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address."),
+});
+
+const resetPasswordSchema = z
+  .object({
+    password: z.string().min(8, "Password must be at least 8 characters.").max(128),
+    confirmPassword: z.string().min(1, "Confirm your password."),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match.",
+    path: ["confirmPassword"],
+  });
 
 export async function signInWithPasswordAction(
   _prevState: LoginActionState,
@@ -44,24 +65,153 @@ export async function signInWithPasswordAction(
   });
 
   if (error) {
+    if (/email not confirmed/i.test(error.message)) {
+      return { error: "Please confirm your email address using the link we sent before signing in." };
+    }
     return { error: "Invalid email or password." };
   }
 
-  const access = await checkAdminAccess(supabase as unknown as AuthAdminClient);
-  if (!access.ok) {
-    await supabase.auth.signOut();
-    if (access.reason === "forbidden") {
-      return {
-        error:
-          safeNext === "/account"
-            ? "You've been signed out because this account doesn't have admin access yet. Customer accounts are coming soon."
-            : "This account is not authorized to access the admin panel.",
-      };
+  // Only enforce admin_users when navigating into /admin.
+  // Customers stay signed in and are never signed out for not being admins.
+  if (safeNext === "/admin" || safeNext.startsWith("/admin/")) {
+    const access = await checkAdminAccess(supabase as unknown as AuthAdminClient);
+    if (!access.ok) {
+      if (access.reason === "forbidden") {
+        return {
+          error: "This account is signed in, but does not have admin access.",
+        };
+      }
+      return { error: "Could not verify admin access. Please try again." };
     }
-    return { error: "Could not verify admin access. Please try again." };
   }
 
   redirect(safeNext);
+}
+
+export async function signUpCustomerAction(
+  _prevState: LoginActionState,
+  formData: FormData,
+): Promise<LoginActionState> {
+  const parsed = customerSignUpSchema.safeParse({
+    fullName: formData.get("fullName"),
+    email: formData.get("email"),
+    password: formData.get("password"),
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Please check your details.",
+    };
+  }
+
+  const headerStore = await headers();
+  const origin = resolveOAuthOrigin(headerStore, getSiteUrl());
+  const callbackUrl = `${origin}/auth/callback`;
+
+  const cookieStore = await cookies();
+  cookieStore.set(AUTH_NEXT_COOKIE, "/account", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/auth/callback",
+    maxAge: 600,
+    secure: origin.startsWith("https://"),
+  });
+
+  const supabase = await createSupabaseRouteClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      data: { full_name: parsed.data.fullName },
+      emailRedirectTo: callbackUrl,
+    },
+  });
+
+  if (error) {
+    return { error: "Could not create your account. Please try again or sign in." };
+  }
+
+  if (data.session) {
+    redirect("/account");
+  }
+
+  return {
+    success: "Check your email to confirm your account before signing in.",
+  };
+}
+
+export async function requestPasswordResetAction(
+  _prevState: LoginActionState,
+  formData: FormData,
+): Promise<LoginActionState> {
+  const parsed = forgotPasswordSchema.safeParse({
+    email: formData.get("email"),
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Enter a valid email address.",
+    };
+  }
+
+  const headerStore = await headers();
+  const origin = resolveOAuthOrigin(headerStore, getSiteUrl());
+  const callbackUrl = `${origin}/auth/callback`;
+
+  const cookieStore = await cookies();
+  cookieStore.set(AUTH_NEXT_COOKIE, "/account/reset-password", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/auth/callback",
+    maxAge: 600,
+    secure: origin.startsWith("https://"),
+  });
+
+  const supabase = await createSupabaseRouteClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: callbackUrl,
+  });
+
+  if (error) {
+    console.error("Password reset request failed:", error.message);
+  }
+
+  // Always return a generic message to avoid revealing whether an email exists.
+  return {
+    success: "If an account exists for that email, we've sent a password reset link.",
+  };
+}
+
+export async function updatePasswordAction(
+  _prevState: LoginActionState,
+  formData: FormData,
+): Promise<LoginActionState> {
+  const parsed = resetPasswordSchema.safeParse({
+    password: formData.get("password"),
+    confirmPassword: formData.get("confirmPassword"),
+  });
+
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Please check your new password.",
+    };
+  }
+
+  const supabase = await createSupabaseRouteClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData.user) {
+    return { error: "Your reset link has expired. Please request a new password reset link." };
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    password: parsed.data.password,
+  });
+
+  if (error) {
+    return { error: "Could not update your password. Please try again." };
+  }
+
+  redirect("/account?message=password_updated");
 }
 
 export async function signInWithGoogleAction(formData: FormData): Promise<void> {

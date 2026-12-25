@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { LayoutDashboard, LogOut, MessageCircle } from "lucide-react";
-import { AdminLoginForm } from "@/components/admin/admin-login-form";
+import { CustomerAuthForm } from "@/components/account/customer-auth-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { signOutAction } from "@/lib/auth/actions";
-import { getCurrentAuthStatus } from "@/lib/auth/require-admin";
+import { getCurrentAccountSession } from "@/lib/auth/require-admin";
 import { env } from "@/lib/env";
 
 export interface AccountPanelProps {
@@ -17,8 +17,6 @@ function readFirst(value: string | string[] | undefined): string | undefined {
 
 function getErrorCopy(code: string | undefined): string | undefined {
   switch (code) {
-    case "not_authorized":
-      return "You've been signed out because this account doesn't have admin access yet. Customer accounts are coming soon.";
     case "access_denied":
       return "Google sign-in was cancelled. Please try again.";
     case "exchange_failed":
@@ -32,47 +30,69 @@ function getErrorCopy(code: string | undefined): string | undefined {
   }
 }
 
+function getMessageCopy(code: string | undefined): string | undefined {
+  switch (code) {
+    case "password_updated":
+      return "Your password has been updated.";
+    case "email_confirmed":
+      return "Your email is confirmed. You are now signed in.";
+    default:
+      return undefined;
+  }
+}
+
 export async function AccountPanel({ searchParams }: AccountPanelProps) {
   const params = searchParams ? await searchParams : {};
   const errorParam = readFirst(params.error);
-  const access = await getCurrentAuthStatus();
+  const messageParam = readFirst(params.message);
+  const session = await getCurrentAccountSession();
 
   const whatsappNumber = env.NEXT_PUBLIC_WHATSAPP_NUMBER;
   const whatsappHref = whatsappNumber
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent("Hi Gatistwam! I need help with an order.")}`
     : null;
 
-  const initialError =
-    getErrorCopy(errorParam) ??
-    (access.ok
-      ? undefined
-      : access.reason === "error"
-        ? "We could not verify your account right now. Please try again."
-        : undefined);
+  const initialError = getErrorCopy(errorParam);
+  const initialMessage = getMessageCopy(messageParam);
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      {access.ok ? (
+      {session.user ? (
         <section className="space-y-6 rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="space-y-2 text-center">
-            <h2 className="font-heading text-2xl font-semibold text-primary">Signed in</h2>
+            <h2 className="font-heading text-2xl font-semibold text-primary">
+              {session.user.fullName ? `Welcome, ${session.user.fullName}` : "Welcome back"}
+            </h2>
             <div className="flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
-              <span className="break-all">{access.admin.email}</span>
-              <Badge variant="new">{access.admin.role}</Badge>
+              <span className="break-all">{session.user.email}</span>
+              <Badge variant={session.admin ? "new" : "handmade"}>
+                {session.admin ? session.admin.role : "Customer"}
+              </Badge>
             </div>
+            {initialMessage && (
+              <p
+                role="status"
+                className="rounded-md border border-success/40 bg-secondary px-3 py-2 text-sm font-medium text-foreground"
+              >
+                {initialMessage}
+              </p>
+            )}
             <p className="text-sm text-muted-foreground">
-              You have store admin access. Manage products, categories, and imports from the admin
-              panel.
+              {session.admin
+                ? "You have store admin access. Manage products, categories, content, and reviews from the admin panel."
+                : "You are signed in. Order history and tracking are coming soon."}
             </p>
           </div>
 
           <div className="flex flex-col gap-3">
-            <Button asChild className="w-full">
-              <Link href="/admin">
-                <LayoutDashboard className="size-4" aria-hidden="true" />
-                <span>Admin panel</span>
-              </Link>
-            </Button>
+            {session.admin && (
+              <Button asChild className="w-full">
+                <Link href="/admin">
+                  <LayoutDashboard className="size-4" aria-hidden="true" />
+                  <span>Admin panel</span>
+                </Link>
+              </Button>
+            )}
             <form action={signOutAction}>
               <input type="hidden" name="next" value="/account" />
               <Button type="submit" variant="outline" className="w-full">
@@ -82,39 +102,23 @@ export async function AccountPanel({ searchParams }: AccountPanelProps) {
             </form>
           </div>
         </section>
-      ) : access.reason === "forbidden" ? (
-        <section className="space-y-6 rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
-          <div
-            role="alert"
-            className="rounded-md border border-warning bg-secondary px-4 py-3 text-sm text-foreground"
-          >
-            This account doesn&apos;t have admin access yet. Customer accounts are coming soon —
-            please log out or contact support if you&apos;re the store owner.
-          </div>
-
-          <form action={signOutAction}>
-            <input type="hidden" name="next" value="/account" />
-            <Button type="submit" variant="outline" className="w-full">
-              <LogOut className="size-4" aria-hidden="true" />
-              <span>Log out</span>
-            </Button>
-          </form>
-        </section>
       ) : (
         <section className="space-y-6 rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
           <div className="space-y-1.5 text-center">
-            <h2 className="font-heading text-2xl font-semibold text-primary">Sign in</h2>
+            <h2 className="font-heading text-2xl font-semibold text-primary">
+              Sign in or create account
+            </h2>
             <p className="text-sm text-muted-foreground">
-              Sign in with your Gatistwam owner account.
+              Access your Gatistwam account with Google or email.
             </p>
           </div>
 
-          <AdminLoginForm nextPath="/account" initialError={initialError} />
+          <CustomerAuthForm initialError={initialError} initialMessage={initialMessage} />
         </section>
       )}
 
       <div className="space-y-3 text-center text-sm text-muted-foreground">
-        <p>Customer accounts and order tracking are coming soon.</p>
+        <p>Need help with an order? Reach out anytime.</p>
         <div className="flex flex-wrap justify-center gap-3">
           <Button asChild variant="outline">
             <Link href="/collections/all">Start shopping</Link>

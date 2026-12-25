@@ -22,11 +22,14 @@ export async function GET(request: Request) {
   const origin = resolveOAuthOrigin(request.headers, url.origin);
   const code = url.searchParams.get("code");
   const oauthError = url.searchParams.get("error");
+  const type = url.searchParams.get("type");
 
   const cookieStore = await cookies();
   const rawNext = url.searchParams.get("next") ?? cookieStore.get(AUTH_NEXT_COOKIE)?.value;
-  const safeNext = getSafeRedirectPath(rawNext, "/admin");
-  const errorBase = safeNext === "/account" ? "/account" : "/admin/login";
+  const fallbackDest = type === "recovery" ? "/account/reset-password" : "/admin";
+  const safeNext = getSafeRedirectPath(rawNext, fallbackDest);
+  const isAdminDest = safeNext === "/admin" || safeNext.startsWith("/admin/");
+  const errorBase = isAdminDest ? "/admin/login" : "/account";
 
   if (oauthError) {
     const errorCode = oauthError === "access_denied" ? "access_denied" : "oauth_failed";
@@ -45,11 +48,22 @@ export async function GET(request: Request) {
     return redirectClearingNext(new URL(`${errorBase}?error=exchange_failed`, origin));
   }
 
-  const access = await checkAdminAccess(supabase as unknown as AuthAdminClient);
-  if (!access.ok) {
-    await supabase.auth.signOut();
-    const errorCode = access.reason === "forbidden" ? "not_authorized" : "auth_error";
-    return redirectClearingNext(new URL(`${errorBase}?error=${errorCode}`, origin));
+  if (type === "recovery" || safeNext === "/account/reset-password") {
+    return redirectClearingNext(new URL("/account/reset-password", origin));
+  }
+
+  // Only verify admin_users when heading into /admin.
+  // Customers stay signed in and are never signed out for not being admins.
+  if (isAdminDest) {
+    const access = await checkAdminAccess(supabase as unknown as AuthAdminClient);
+    if (!access.ok) {
+      const errorCode = access.reason === "forbidden" ? "not_authorized" : "auth_error";
+      return redirectClearingNext(new URL(`/admin/login?error=${errorCode}`, origin));
+    }
+  }
+
+  if (type === "signup" && safeNext === "/account") {
+    return redirectClearingNext(new URL("/account?message=email_confirmed", origin));
   }
 
   return redirectClearingNext(new URL(safeNext, origin));

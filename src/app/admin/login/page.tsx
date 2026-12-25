@@ -59,7 +59,13 @@ async function AdminLoginContent({ searchParams }: AdminLoginPageProps) {
 
         <AdminLoginForm nextPath={nextPath} initialError={initialError} />
 
-        <div className="pt-2 text-center">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 pt-2 text-center">
+          <Link
+            href="/account"
+            className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-medium text-primary underline-offset-4 hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            Go to your account
+          </Link>
           <Link
             href="/"
             className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-medium text-primary underline-offset-4 hover:text-brand hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
