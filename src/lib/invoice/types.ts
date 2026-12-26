@@ -52,6 +52,8 @@ export interface InvoiceRecord {
   order: InvoiceOrderSnapshot;
   emailedAt: string | null;
   emailAttempts: number;
+  cancelledAt?: string | null;
+  cancelledReason?: string | null;
 }
 
 /**
@@ -104,5 +106,7 @@ export function mapRawInvoice(raw: Record<string, unknown>): InvoiceRecord | nul
     }) as InvoiceOrderSnapshot,
     emailedAt: typeof raw.emailed_at === "string" ? raw.emailed_at : null,
     emailAttempts: typeof raw.email_attempts === "number" ? raw.email_attempts : 0,
+    cancelledAt: typeof raw.cancelled_at === "string" ? raw.cancelled_at : null,
+    cancelledReason: typeof raw.cancelled_reason === "string" ? raw.cancelled_reason : null,
   };
 }

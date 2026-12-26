@@ -1,5 +1,8 @@
 import { formatINR } from "@/lib/money";
+import { PAID_REFUND_NOTICE } from "@/lib/admin/orders";
 import { getResendEnv, type ResendEmailEnv } from "@/lib/server-env";
+
+export { PAID_REFUND_NOTICE };
 
 export interface OrderEmailItem {
   productName: string;
@@ -267,4 +270,83 @@ export async function sendInvoiceEmail({
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Network error" };
   }
+}
+
+export interface OrderCancellationEmailPayload {
+  orderId: string;
+  orderNumber: string;
+  contactName: string;
+  contactEmail: string;
+  paymentStatus: "unpaid" | "paid";
+  subtotalPaise: number;
+  shippingPaise: number;
+  totalPaise: number;
+  items: OrderEmailItem[];
+  cancellationMessage?: string | null;
+  invoiceNumber?: string | null;
+}
+
+export function buildOrderCancellationEmailHtml(order: OrderCancellationEmailPayload): string {
+  const cleanMessage = order.cancellationMessage?.trim() ?? "";
+  const messageHtml = cleanMessage
+    ? `<div style="margin:16px 0;padding:12px 14px;background:#f8eff4;border-left:4px solid #a01c5c;border-radius:4px;">` +
+      `<p style="margin:0 0 4px;font-size:13px;font-weight:bold;color:#24215f;">Message from Gatistwam</p>` +
+      `<p style="margin:0;font-size:14px;color:#1e1b3a;">${escapeHtml(cleanMessage).replace(/\r?\n/g, "<br/>")}</p>` +
+      `</div>`
+    : "";
+
+  const refundHtml =
+    order.paymentStatus === "paid"
+      ? `<p style="margin:12px 0;padding:10px 12px;background:#f3eff2;border-radius:4px;font-size:14px;color:#1e1b3a;">` +
+        `<strong>Refund update:</strong> ${escapeHtml(PAID_REFUND_NOTICE)}</p>`
+      : "";
+
+  const invoiceHtml = order.invoiceNumber
+    ? `<p style="margin:12px 0;font-size:13px;color:#5f5b73;">` +
+      `Invoice <strong>${escapeHtml(order.invoiceNumber)}</strong> has been marked as cancelled.</p>`
+    : "";
+
+  const shippingLabel = order.shippingPaise === 0 ? "Free" : formatINR(order.shippingPaise);
+
+  return (
+    `<div style="font-family:sans-serif;color:#1e1b3a;max-width:600px;">` +
+    `<h1 style="font-size:20px;color:#24215f;">Order cancelled: ${escapeHtml(order.orderNumber)}</h1>` +
+    `<p>Hi ${escapeHtml(order.contactName)},</p>` +
+    `<p>Your order <strong>${escapeHtml(order.orderNumber)}</strong> has been cancelled.</p>` +
+    messageHtml +
+    refundHtml +
+    invoiceHtml +
+    `<h2 style="font-size:15px;margin-top:16px;">Cancelled items</h2>` +
+    buildItemsTableHtml(order.items) +
+    `<p style="margin:12px 0 4px;">Subtotal: <strong>${escapeHtml(formatINR(order.subtotalPaise))}</strong></p>` +
+    `<p style="margin:4px 0;">Shipping: <strong>${escapeHtml(shippingLabel)}</strong></p>` +
+    `<p style="margin:6px 0;font-size:16px;">Total: <strong>${escapeHtml(formatINR(order.totalPaise))}</strong></p>` +
+    `<p style="margin-top:16px;font-size:13px;color:#5f5b73;">Reply to this email if you have any questions.<br/>— Gatistwam</p>` +
+    `</div>`
+  );
+}
+
+export async function sendOrderCancellationEmail(
+  order: OrderCancellationEmailPayload,
+  options: {
+    idempotencyKey: string;
+    env?: ResendEmailEnv | null;
+    fetchImpl?: typeof fetch;
+  },
+): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
+  const emailEnv = options.env !== undefined ? options.env : getResendEnv();
+  if (!emailEnv) {
+    console.warn("Cancellation email skipped: Resend env vars not set.");
+    return { ok: false, skipped: true };
+  }
+
+  const fetchImpl = options.fetchImpl ?? fetch;
+
+  return sendResendEmail(emailEnv, fetchImpl, {
+    to: order.contactEmail,
+    replyTo: emailEnv.ORDER_ALERT_EMAIL,
+    subject: `Order cancelled: ${order.orderNumber} — Gatistwam`,
+    html: buildOrderCancellationEmailHtml(order),
+    idempotencyKey: options.idempotencyKey,
+  });
 }

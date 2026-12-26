@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
 import { formatINRForPdf, type InvoiceRecord } from "./types";
 
 // Vector bag logo paths extracted directly from public/brand/logo/Gatistwam (1).svg
@@ -74,15 +74,17 @@ export async function generateInvoicePdf(invoice: InvoiceRecord): Promise<Uint8A
     color: navy,
   });
 
-  // Top-right: "INVOICE" (NEVER "TAX INVOICE" without GSTIN)
-  const heading = "INVOICE";
-  const headingWidth = fontBold.widthOfTextAtSize(heading, 24);
+  // Top-right: "INVOICE" or "CANCELLED INVOICE" (NEVER "TAX INVOICE" without GSTIN)
+  const heading = invoice.cancelledAt ? "CANCELLED INVOICE" : "INVOICE";
+  const headingSize = invoice.cancelledAt ? 18 : 24;
+  const headingColor = invoice.cancelledAt ? rgb(0.776, 0.157, 0.157) : brand;
+  const headingWidth = fontBold.widthOfTextAtSize(heading, headingSize);
   page.drawText(heading, {
     x: width - margin - headingWidth,
     y: y - 20,
-    size: 24,
+    size: headingSize,
     font: fontBold,
-    color: brand,
+    color: headingColor,
   });
 
   y -= 52;
@@ -139,6 +141,54 @@ export async function generateInvoicePdf(invoice: InvoiceRecord): Promise<Uint8A
     thickness: 1,
     color: rule,
   });
+
+  if (invoice.cancelledAt) {
+    const cancelRed = rgb(0.776, 0.157, 0.157);
+    const cancelBg = rgb(0.992, 0.945, 0.945);
+    y -= 14;
+    const reasonText = invoice.cancelledReason?.trim();
+    const bannerHeight = reasonText ? 42 : 28;
+    page.drawRectangle({
+      x: margin,
+      y: y - bannerHeight,
+      width: width - margin * 2,
+      height: bannerHeight,
+      color: cancelBg,
+      borderColor: cancelRed,
+      borderWidth: 1,
+    });
+    page.drawText(
+      `CANCELLED on ${formatInvoiceDate(invoice.cancelledAt)} - This invoice is no longer valid.`,
+      {
+        x: margin + 10,
+        y: y - 17,
+        size: 9.5,
+        font: fontBold,
+        color: cancelRed,
+      },
+    );
+    if (reasonText) {
+      page.drawText(truncateText(`Reason: ${reasonText}`, 88), {
+        x: margin + 10,
+        y: y - 32,
+        size: 8.5,
+        font: fontRegular,
+        color: cancelRed,
+      });
+    }
+    y -= bannerHeight;
+
+    // Subtle diagonal watermark
+    page.drawText("CANCELLED", {
+      x: width * 0.2,
+      y: height * 0.36,
+      size: 64,
+      font: fontBold,
+      color: cancelRed,
+      opacity: 0.1,
+      rotate: degrees(35),
+    });
+  }
 
   y -= 24;
 

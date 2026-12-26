@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   ORDER_STATUS_LABEL,
+  PAID_REFUND_NOTICE,
   type CustomerOrderSummary,
   type OrderStatus,
 } from "@/lib/admin/orders";
@@ -80,12 +81,38 @@ export function CustomerOrdersList({ orders }: CustomerOrdersListProps) {
                 <span className="tabular-nums">{formatINR(order.totalPaise)}</span>
               </div>
 
+              {order.status === "cancelled" &&
+                (order.cancellationMessage?.trim() || order.paymentStatus === "paid") && (
+                  <div className="space-y-1.5 rounded-md border border-border bg-secondary/40 p-3 text-xs">
+                    {order.cancellationMessage?.trim() && (
+                      <div>
+                        <p className="font-semibold text-primary">Message from Gatistwam</p>
+                        <p className="mt-0.5 whitespace-pre-wrap break-words text-foreground">
+                          {order.cancellationMessage}
+                        </p>
+                      </div>
+                    )}
+                    {order.paymentStatus === "paid" && (
+                      <p className="font-medium text-foreground">{PAID_REFUND_NOTICE}</p>
+                    )}
+                  </div>
+                )}
+
               {order.invoice && !order.invoice.gstBlocked && (
-                <div className="pt-1">
+                <div className="space-y-2 pt-1">
+                  {order.invoice.cancelledAt && (
+                    <div className="flex items-center gap-2">
+                      <Badge variant="sale">Invoice cancelled</Badge>
+                    </div>
+                  )}
                   <Button asChild variant="outline" className="w-full">
                     <a href={`/api/invoices/${order.id}`} download>
                       <Download className="size-4" aria-hidden="true" />
-                      <span>Download invoice ({order.invoice.invoiceNumber})</span>
+                      <span>
+                        {order.invoice.cancelledAt
+                          ? `Download cancelled invoice (${order.invoice.invoiceNumber})`
+                          : `Download invoice (${order.invoice.invoiceNumber})`}
+                      </span>
                     </a>
                   </Button>
                 </div>

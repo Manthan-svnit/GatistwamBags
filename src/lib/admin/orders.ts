@@ -16,6 +16,20 @@ export const PAYMENT_STATUSES = ["unpaid", "paid"] as const;
 export const paymentStatusSchema = z.enum(PAYMENT_STATUSES);
 export type PaymentStatus = z.infer<typeof paymentStatusSchema>;
 
+export const MAX_CANCELLATION_MESSAGE_LENGTH = 500;
+export const cancellationMessageSchema = z
+  .string()
+  .trim()
+  .max(
+    MAX_CANCELLATION_MESSAGE_LENGTH,
+    `Message to customer must be ${MAX_CANCELLATION_MESSAGE_LENGTH} characters or fewer.`,
+  );
+
+export const PAID_REFUND_NOTICE =
+  "Because this order was marked as paid, our team will contact you regarding the refund.";
+
+export type CancellationEmailStatus = "pending" | "sent" | "failed";
+
 export const ALLOWED_ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   pending: ["confirmed", "cancelled"],
   confirmed: ["shipped", "cancelled"],
@@ -80,6 +94,7 @@ export interface OrderInvoiceSummary {
   invoiceNumber: string;
   gstBlocked: boolean;
   emailedAt: string | null;
+  cancelledAt?: string | null;
 }
 
 export interface AdminOrderDetail extends AdminOrderSummary {
@@ -88,6 +103,11 @@ export interface AdminOrderDetail extends AdminOrderSummary {
   pinCode: string;
   stockDeducted: boolean;
   stockRestored: boolean;
+  cancellationMessage?: string | null;
+  cancellationEmailStatus?: CancellationEmailStatus | null;
+  cancellationEmailSentAt?: string | null;
+  cancellationEmailError?: string | null;
+  cancellationEmailAttempts?: number;
   items: OrderItemSnapshot[];
   history: OrderStatusHistoryEntry[];
   invoice?: OrderInvoiceSummary | null;
@@ -102,6 +122,7 @@ export interface CustomerOrderSummary {
   shippingPaise: number;
   totalPaise: number;
   createdAt: string;
+  cancellationMessage?: string | null;
   items: OrderItemSnapshot[];
   invoice?: OrderInvoiceSummary | null;
 }
@@ -163,6 +184,11 @@ interface RawOrderRow {
   total_paise: number;
   stock_deducted?: boolean;
   stock_restored?: boolean;
+  cancellation_message?: string | null;
+  cancellation_email_status?: string | null;
+  cancellation_email_sent_at?: string | null;
+  cancellation_email_error?: string | null;
+  cancellation_email_attempts?: number | null;
   created_at: string;
 }
 
@@ -185,6 +211,13 @@ function normalizeStatus(raw: string): OrderStatus {
 
 function normalizePaymentStatus(raw: string | undefined): PaymentStatus {
   return raw === "paid" ? "paid" : "unpaid";
+}
+
+function normalizeCancellationEmailStatus(
+  raw: string | null | undefined,
+): CancellationEmailStatus | null {
+  if (raw === "pending" || raw === "sent" || raw === "failed") return raw;
+  return null;
 }
 
 export async function listAdminOrders(
@@ -241,7 +274,7 @@ export async function getAdminOrderById(
     client
       .from("orders")
       .select(
-        "id, order_number, status, payment_status, stock_deducted, stock_restored, contact_name, contact_email, contact_phone, address_line1, address_line2, city, state, pin_code, subtotal_paise, shipping_paise, total_paise, created_at",
+        "id, order_number, status, payment_status, stock_deducted, stock_restored, cancellation_message, cancellation_email_status, cancellation_email_sent_at, cancellation_email_error, cancellation_email_attempts, contact_name, contact_email, contact_phone, address_line1, address_line2, city, state, pin_code, subtotal_paise, shipping_paise, total_paise, created_at",
       )
       .eq("id", orderId)
       .maybeSingle(),
@@ -259,7 +292,7 @@ export async function getAdminOrderById(
       .order("created_at", { ascending: false }),
     client
       .from("invoices")
-      .select("id, invoice_number, gst_blocked, emailed_at")
+      .select("id, invoice_number, gst_blocked, emailed_at, cancelled_at")
       .eq("order_id", orderId)
       .maybeSingle(),
   ]);
@@ -278,6 +311,7 @@ export async function getAdminOrderById(
         invoice_number: string;
         gst_blocked: boolean;
         emailed_at: string | null;
+        cancelled_at?: string | null;
       } | null);
 
   return {
@@ -287,6 +321,12 @@ export async function getAdminOrderById(
     paymentStatus: normalizePaymentStatus(row.payment_status),
     stockDeducted: Boolean(row.stock_deducted),
     stockRestored: Boolean(row.stock_restored),
+    cancellationMessage: row.cancellation_message ?? null,
+    cancellationEmailStatus: normalizeCancellationEmailStatus(row.cancellation_email_status),
+    cancellationEmailSentAt: row.cancellation_email_sent_at ?? null,
+    cancellationEmailError: row.cancellation_email_error ?? null,
+    cancellationEmailAttempts:
+      typeof row.cancellation_email_attempts === "number" ? row.cancellation_email_attempts : 0,
     contactName: row.contact_name,
     contactEmail: row.contact_email,
     contactPhone: row.contact_phone,
@@ -305,6 +345,7 @@ export async function getAdminOrderById(
           invoiceNumber: rawInvoice.invoice_number,
           gstBlocked: Boolean(rawInvoice.gst_blocked),
           emailedAt: rawInvoice.emailed_at,
+          cancelledAt: rawInvoice.cancelled_at ?? null,
         }
       : null,
     items: ((itemsRes.data ?? []) as RawOrderItemRow[]).map((item) => ({
@@ -342,7 +383,7 @@ export async function listCustomerOwnOrders(
   const { data: orderRows, error } = await client
     .from("orders")
     .select(
-      "id, order_number, status, payment_status, subtotal_paise, shipping_paise, total_paise, created_at",
+      "id, order_number, status, payment_status, cancellation_message, subtotal_paise, shipping_paise, total_paise, created_at",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
@@ -361,7 +402,7 @@ export async function listCustomerOwnOrders(
       .in("order_id", orderIds),
     client
       .from("invoices")
-      .select("id, order_id, invoice_number, gst_blocked, emailed_at")
+      .select("id, order_id, invoice_number, gst_blocked, emailed_at, cancelled_at")
       .in("order_id", orderIds),
   ]);
 
@@ -375,12 +416,14 @@ export async function listCustomerOwnOrders(
       invoice_number: string;
       gst_blocked: boolean;
       emailed_at: string | null;
+      cancelled_at?: string | null;
     }>) {
       invoiceByOrder.set(inv.order_id, {
         id: inv.id,
         invoiceNumber: inv.invoice_number,
         gstBlocked: Boolean(inv.gst_blocked),
         emailedAt: inv.emailed_at,
+        cancelledAt: inv.cancelled_at ?? null,
       });
     }
   }
@@ -410,6 +453,7 @@ export async function listCustomerOwnOrders(
     shippingPaise: row.shipping_paise,
     totalPaise: row.total_paise,
     createdAt: row.created_at,
+    cancellationMessage: row.cancellation_message ?? null,
     items: itemsByOrder.get(row.id) ?? [],
     invoice: invoiceByOrder.get(row.id) ?? null,
   }));

@@ -4,12 +4,16 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { createSupabaseRouteClient } from "@/lib/auth/supabase-server";
-import { sendInvoiceEmail } from "@/lib/email/resend";
+import { sendInvoiceEmail, sendOrderCancellationEmail } from "@/lib/email/resend";
 import { generateInvoicePdf } from "@/lib/invoice/pdf";
 import { mapRawInvoice } from "@/lib/invoice/types";
 import {
+  cancellationMessageSchema,
+  getAdminOrderById,
   orderStatusSchema,
   paymentStatusSchema,
+  type AdminOrderDetail,
+  type OrdersDbClient,
   type OrderStatus,
   type PaymentStatus,
 } from "./orders";
@@ -111,10 +115,81 @@ async function ensureAndSendInvoice({
   }
 }
 
+async function dispatchCancellationEmail({
+  supabase,
+  order,
+  forceResend,
+}: {
+  supabase: Awaited<ReturnType<typeof createSupabaseRouteClient>>;
+  order: AdminOrderDetail;
+  forceResend: boolean;
+}): Promise<{ ok: boolean; warning?: string; skippedAlreadySent?: boolean }> {
+  // Never send duplicate automatic cancellation emails.
+  if (!forceResend && order.cancellationEmailSentAt) {
+    return { ok: true, skippedAlreadySent: true };
+  }
+
+  const nextAttempt = (order.cancellationEmailAttempts ?? 0) + 1;
+  const idempotencyKey = forceResend
+    ? `order-cancel-resend-${order.id}-${nextAttempt}`
+    : `order-cancel-${order.id}`;
+
+  const emailResult = await sendOrderCancellationEmail(
+    {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      contactName: order.contactName,
+      contactEmail: order.contactEmail,
+      paymentStatus: order.paymentStatus,
+      subtotalPaise: order.subtotalPaise,
+      shippingPaise: order.shippingPaise,
+      totalPaise: order.totalPaise,
+      items: order.items.map((item) => ({
+        productName: item.productName,
+        variantLabel: item.variantLabel,
+        sku: item.sku,
+        unitPricePaise: item.unitPricePaise,
+        quantity: item.quantity,
+        lineTotalPaise: item.lineTotalPaise,
+      })),
+      cancellationMessage: order.cancellationMessage ?? null,
+      invoiceNumber: order.invoice?.invoiceNumber ?? null,
+    },
+    { idempotencyKey },
+  );
+
+  const errorText = emailResult.ok
+    ? null
+    : emailResult.skipped
+      ? "Resend env vars are not configured."
+      : (emailResult.error ?? "Failed to send cancellation email.");
+
+  const { error: recordError } = await supabase.rpc("admin_record_cancellation_email_result", {
+    p_order_id: order.id,
+    p_sent: emailResult.ok,
+    p_error: errorText,
+  });
+  if (recordError) {
+    console.error("Failed to record cancellation email status:", recordError.message);
+  }
+
+  if (!emailResult.ok) {
+    return {
+      ok: false,
+      warning: emailResult.skipped
+        ? "Cancellation email was skipped because Resend env vars are not set. You can resend it later."
+        : "Cancellation email could not be sent. You can resend it below.",
+    };
+  }
+
+  return { ok: true };
+}
+
 export async function transitionOrderStatusAction(
   orderId: string,
   newStatus: OrderStatus,
   note?: string,
+  customerMessage?: string,
 ): Promise<OrderActionResult> {
   await requireAdmin({ next: `/admin/orders/${orderId}` });
 
@@ -128,6 +203,54 @@ export async function transitionOrderStatusAction(
   }
 
   const supabase = await createSupabaseRouteClient();
+
+  if (parsedStatus.data === "cancelled") {
+    const parsedMessage = cancellationMessageSchema.safeParse(customerMessage ?? "");
+    if (!parsedMessage.success) {
+      return {
+        ok: false,
+        error: parsedMessage.error.issues[0]?.message ?? "Message to customer is too long.",
+      };
+    }
+
+    const { data: cancelResult, error } = await supabase.rpc("admin_cancel_order", {
+      p_order_id: orderId,
+      p_internal_note: note?.trim().slice(0, 240) || null,
+      p_customer_message: parsedMessage.data || null,
+    });
+
+    if (error) {
+      return { ok: false, error: error.message || "Could not cancel order." };
+    }
+
+    const transitioned = Boolean(
+      (cancelResult as { transitioned?: boolean } | null)?.transitioned,
+    );
+
+    let message = "Order was already cancelled.";
+    if (transitioned) {
+      const freshOrder = await getAdminOrderById(supabase as unknown as OrdersDbClient, orderId);
+      if (!freshOrder) {
+        message = "Order cancelled, but email could not be queued. You can resend it below.";
+      } else {
+        const emailOutcome = await dispatchCancellationEmail({
+          supabase,
+          order: freshOrder,
+          forceResend: false,
+        });
+        message = emailOutcome.ok
+          ? "Order cancelled and cancellation email sent."
+          : `Order cancelled. ${emailOutcome.warning ?? "Cancellation email failed."}`;
+      }
+    }
+
+    revalidatePath("/admin/orders");
+    revalidatePath(`/admin/orders/${orderId}`);
+    revalidatePath("/admin/products");
+    revalidatePath("/account");
+    return { ok: true, message };
+  }
+
   const { error } = await supabase.rpc("admin_transition_order_status", {
     p_order_id: orderId,
     p_new_status: parsedStatus.data,
@@ -155,6 +278,37 @@ export async function transitionOrderStatusAction(
   revalidatePath("/admin/products");
   revalidatePath("/account");
   return { ok: true, message };
+}
+
+export async function resendCancellationEmailAction(orderId: string): Promise<OrderActionResult> {
+  await requireAdmin({ next: `/admin/orders/${orderId}` });
+
+  if (!uuidSchema.safeParse(orderId).success) {
+    return { ok: false, error: "Invalid order ID." };
+  }
+
+  const supabase = await createSupabaseRouteClient();
+  const order = await getAdminOrderById(supabase as unknown as OrdersDbClient, orderId);
+  if (!order) {
+    return { ok: false, error: "Order not found." };
+  }
+  if (order.status !== "cancelled") {
+    return { ok: false, error: "Cancellation email can only be sent for cancelled orders." };
+  }
+
+  const outcome = await dispatchCancellationEmail({
+    supabase,
+    order,
+    forceResend: true,
+  });
+
+  revalidatePath("/admin/orders");
+  revalidatePath(`/admin/orders/${orderId}`);
+
+  if (!outcome.ok) {
+    return { ok: false, error: outcome.warning ?? "Could not resend cancellation email." };
+  }
+  return { ok: true, message: "Cancellation email sent to the customer." };
 }
 
 export async function resendOrderInvoiceAction(orderId: string): Promise<OrderActionResult> {

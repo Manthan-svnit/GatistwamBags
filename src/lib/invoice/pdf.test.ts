@@ -69,6 +69,19 @@ describe("invoice PDF generation & emailing", () => {
     ).rejects.toThrow(/GSTIN is configured/i);
   });
 
+  it("renders a valid cancelled invoice PDF distinct from an active invoice", async () => {
+    const activeBytes = await generateInvoicePdf(sampleInvoice);
+    const cancelledBytes = await generateInvoicePdf({
+      ...sampleInvoice,
+      cancelledAt: "2026-12-26T09:00:00.000Z",
+      cancelledReason: "Customer requested cancellation",
+    });
+
+    const header = new TextDecoder().decode(cancelledBytes.subarray(0, 5));
+    expect(header).toBe("%PDF-");
+    expect(cancelledBytes.byteLength).toBeGreaterThan(activeBytes.byteLength);
+  });
+
   it("sends invoice email with base64 PDF attachment and reply_to", async () => {
     const fetchSpy = vi.fn(async () => new Response("{}", { status: 200 }));
     const res = await sendInvoiceEmail({

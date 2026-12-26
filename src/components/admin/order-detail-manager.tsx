@@ -16,7 +16,9 @@ import {
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
+  resendCancellationEmailAction,
   resendOrderInvoiceAction,
   setOrderPaymentStatusAction,
   transitionOrderStatusAction,
@@ -24,7 +26,9 @@ import {
 import {
   buildOrderWhatsAppHref,
   getAllowedNextStatuses,
+  MAX_CANCELLATION_MESSAGE_LENGTH,
   ORDER_STATUS_LABEL,
+  PAID_REFUND_NOTICE,
   type AdminOrderDetail,
   type OrderStatus,
   type PaymentStatus,
@@ -60,6 +64,7 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
   const [note, setNote] = React.useState("");
+  const [customerMessage, setCustomerMessage] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [pendingTarget, setPendingTarget] = React.useState<OrderStatus | null>(null);
 
@@ -68,7 +73,10 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
   const executeStatusChange = (nextStatus: OrderStatus) => {
     setError(null);
     startTransition(async () => {
-      const result = await transitionOrderStatusAction(order.id, nextStatus, note);
+      const result =
+        nextStatus === "cancelled"
+          ? await transitionOrderStatusAction(order.id, nextStatus, note, customerMessage)
+          : await transitionOrderStatusAction(order.id, nextStatus, note);
       if (!result.ok) {
         setError(result.error ?? "Could not update order status.");
         toast.error(result.error ?? "Could not update order status.");
@@ -77,7 +85,22 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
       }
       toast.success(result.message ?? "Order updated.");
       setNote("");
+      setCustomerMessage("");
       setPendingTarget(null);
+      router.refresh();
+    });
+  };
+
+  const handleResendCancellationEmail = () => {
+    setError(null);
+    startTransition(async () => {
+      const result = await resendCancellationEmailAction(order.id);
+      if (!result.ok) {
+        setError(result.error ?? "Could not resend cancellation email.");
+        toast.error(result.error ?? "Could not resend cancellation email.");
+        return;
+      }
+      toast.success(result.message ?? "Cancellation email sent.");
       router.refresh();
     });
   };
@@ -170,6 +193,62 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
           </Button>
         </div>
 
+        {/* Cancellation email status & resend */}
+        {order.status === "cancelled" && (
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium text-foreground">Cancellation email:</span>
+              {order.cancellationEmailStatus === "sent" ? (
+                <Badge variant="eco">Sent</Badge>
+              ) : order.cancellationEmailStatus === "failed" ? (
+                <Badge variant="sale">Failed</Badge>
+              ) : (
+                <Badge variant="handmade">Pending</Badge>
+              )}
+              {order.cancellationEmailSentAt && (
+                <span className="text-xs text-muted-foreground">
+                  {formatDateTime(order.cancellationEmailSentAt)}
+                </span>
+              )}
+              {(order.cancellationEmailAttempts ?? 0) > 0 && (
+                <span className="text-xs text-muted-foreground">
+                  ({order.cancellationEmailAttempts}{" "}
+                  {order.cancellationEmailAttempts === 1 ? "attempt" : "attempts"})
+                </span>
+              )}
+            </div>
+
+            {order.cancellationEmailStatus === "failed" && order.cancellationEmailError && (
+              <p role="alert" className="text-xs font-medium text-destructive">
+                {order.cancellationEmailError}
+              </p>
+            )}
+
+            <div className="rounded-md border border-border bg-background p-3 text-xs">
+              <p className="font-medium text-foreground">Message to customer</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-muted-foreground">
+                {order.cancellationMessage?.trim()
+                  ? order.cancellationMessage
+                  : "No customer message was added."}
+              </p>
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isPending}
+              onClick={handleResendCancellationEmail}
+            >
+              <Mail className="size-4" aria-hidden="true" />
+              <span>
+                {order.cancellationEmailStatus === "sent"
+                  ? "Resend cancellation email"
+                  : "Send cancellation email"}
+              </span>
+            </Button>
+          </div>
+        )}
+
         {/* Invoice download & resend */}
         {(order.invoice ||
           order.status === "confirmed" ||
@@ -183,12 +262,11 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
                   {order.invoice.invoiceNumber}
                 </span>
               )}
-              {order.invoice?.emailedAt && (
+              {order.invoice?.cancelledAt && <Badge variant="sale">Cancelled</Badge>}
+              {order.invoice?.emailedAt && !order.invoice.cancelledAt && (
                 <Badge variant="eco">Emailed</Badge>
               )}
-              {order.invoice?.gstBlocked && (
-                <Badge variant="sale">GST rules required</Badge>
-              )}
+              {order.invoice?.gstBlocked && <Badge variant="sale">GST rules required</Badge>}
             </div>
 
             {order.invoice?.gstBlocked ? (
@@ -202,19 +280,23 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
                   <Button asChild variant="outline">
                     <a href={`/api/invoices/${order.id}`} download>
                       <Download className="size-4" aria-hidden="true" />
-                      <span>Download PDF</span>
+                      <span>
+                        {order.invoice.cancelledAt ? "Download cancelled PDF" : "Download PDF"}
+                      </span>
                     </a>
                   </Button>
                 )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isPending}
-                  onClick={handleResendInvoice}
-                >
-                  <Mail className="size-4" aria-hidden="true" />
-                  <span>{order.invoice?.emailedAt ? "Resend invoice" : "Send invoice"}</span>
-                </Button>
+                {order.status !== "cancelled" && !order.invoice?.cancelledAt && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isPending}
+                    onClick={handleResendInvoice}
+                  >
+                    <Mail className="size-4" aria-hidden="true" />
+                    <span>{order.invoice?.emailedAt ? "Resend invoice" : "Send invoice"}</span>
+                  </Button>
+                )}
               </div>
             )}
           </div>
@@ -223,13 +305,13 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
         {/* Valid order status transitions */}
         {allowedNext.length > 0 && (
           <div className="space-y-3 border-t border-border pt-4">
-            <FormField label="Status note (optional)" htmlFor="order-status-note">
+            <FormField label="Internal note (optional, admins only)" htmlFor="order-status-note">
               {(props) => (
                 <Input
                   {...props}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  placeholder="Tracking ID or confirmation note..."
+                  placeholder="Internal tracking ID or admin note..."
                 />
               )}
             </FormField>
@@ -339,8 +421,13 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
         )}
       </section>
 
-      <Dialog open={pendingTarget !== null} onOpenChange={(open) => !open && setPendingTarget(null)}>
-        <DialogContent className="sm:max-w-md">
+      <Dialog
+        open={pendingTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingTarget(null);
+        }}
+      >
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader className="pr-10">
             <DialogTitle>
               Mark order as {pendingTarget ? ORDER_STATUS_LABEL[pendingTarget] : ""}?
@@ -349,13 +436,74 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
               {pendingTarget === "confirmed" && !order.stockDeducted
                 ? "Confirming this order will atomically reduce product stock for every item."
                 : pendingTarget === "cancelled" && order.status === "confirmed" && order.stockDeducted
-                  ? "Cancelling this confirmed, unshipped order will restore product stock once."
-                  : "This transition will be recorded in the order history."}
+                  ? "Cancelling this confirmed, unshipped order will restore product stock once and email the customer."
+                  : pendingTarget === "cancelled"
+                    ? "The customer will receive a cancellation email after cancellation succeeds. Your internal note is never emailed."
+                    : "This transition will be recorded in the order history."}
             </DialogDescription>
           </DialogHeader>
+
+          {pendingTarget === "cancelled" && (
+            <div className="space-y-4 py-1">
+              <div className="space-y-1.5">
+                <FormField
+                  label="Message to customer (optional)"
+                  htmlFor="cancel-customer-message"
+                  hint="Shown in the cancellation email and on the customer's account page. Separate from the internal note."
+                >
+                  {(props) => (
+                    <Textarea
+                      {...props}
+                      value={customerMessage}
+                      maxLength={MAX_CANCELLATION_MESSAGE_LENGTH}
+                      onChange={(e) => setCustomerMessage(e.target.value)}
+                      placeholder="Optional explanation for the customer..."
+                      className="min-h-24 text-sm"
+                    />
+                  )}
+                </FormField>
+                <p className="text-right text-xs text-muted-foreground tabular-nums">
+                  {customerMessage.length} / {MAX_CANCELLATION_MESSAGE_LENGTH}
+                </p>
+              </div>
+
+              <div className="space-y-2 rounded-md border border-border bg-secondary/40 p-3 text-xs">
+                <p className="font-semibold text-primary">Customer email preview</p>
+                <p className="text-muted-foreground">
+                  <span className="font-medium text-foreground">Subject:</span> Order cancelled:{" "}
+                  {order.orderNumber} — Gatistwam
+                </p>
+                <p className="text-foreground">
+                  Your order <strong>{order.orderNumber}</strong> has been cancelled.
+                </p>
+                {customerMessage.trim() && (
+                  <div className="rounded border-l-2 border-brand bg-card px-2.5 py-2 whitespace-pre-wrap break-words text-foreground">
+                    {customerMessage.trim()}
+                  </div>
+                )}
+                {order.paymentStatus === "paid" && (
+                  <p className="rounded bg-card px-2.5 py-1.5 font-medium text-foreground">
+                    {PAID_REFUND_NOTICE}
+                  </p>
+                )}
+                {order.invoice && (
+                  <p className="text-muted-foreground">
+                    Invoice <strong>{order.invoice.invoiceNumber}</strong> will be marked as
+                    cancelled.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setPendingTarget(null)} disabled={isPending}>
-              Cancel
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingTarget(null)}
+              disabled={isPending}
+            >
+              Back
             </Button>
             <Button
               type="button"
@@ -363,7 +511,7 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
               loading={isPending}
               onClick={() => pendingTarget && executeStatusChange(pendingTarget)}
             >
-              Confirm
+              {pendingTarget === "cancelled" ? "Confirm cancellation" : "Confirm"}
             </Button>
           </DialogFooter>
         </DialogContent>

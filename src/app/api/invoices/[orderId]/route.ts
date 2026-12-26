@@ -25,7 +25,7 @@ export async function GET(
   const { data, error } = await supabase
     .from("invoices")
     .select(
-      "id, order_id, invoice_number, invoice_date, is_gst_invoice, gst_blocked, business_snapshot, customer_snapshot, order_snapshot, emailed_at, email_attempts",
+      "id, order_id, invoice_number, invoice_date, is_gst_invoice, gst_blocked, business_snapshot, customer_snapshot, order_snapshot, emailed_at, email_attempts, cancelled_at, cancelled_reason",
     )
     .eq("order_id", orderId)
     .maybeSingle();
@@ -53,13 +53,18 @@ export async function GET(
   }
 
   const pdfBytes = await generateInvoicePdf(invoice);
+  const isCancelled = Boolean(invoice.cancelledAt);
+  const filename = isCancelled
+    ? `${invoice.invoiceNumber}-CANCELLED.pdf`
+    : `${invoice.invoiceNumber}.pdf`;
 
   return new NextResponse(Buffer.from(pdfBytes), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${invoice.invoiceNumber}.pdf"`,
+      "Content-Disposition": `attachment; filename="${filename}"`,
       "Cache-Control": "private, no-store",
+      ...(isCancelled ? { "X-Invoice-Status": "cancelled" } : {}),
     },
   });
 }
