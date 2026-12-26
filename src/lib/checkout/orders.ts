@@ -53,9 +53,19 @@ export const checkoutFormSchema = z.object({
     .array(checkoutOrderItemSchema)
     .min(1, "Your cart is empty.")
     .max(MAX_CHECKOUT_LINES, "Too many items in one order."),
+  turnstileToken: z.string().trim().max(4096).optional(),
 });
 
 export type CheckoutFormData = z.infer<typeof checkoutFormSchema>;
+
+export interface OrderConfirmationItem {
+  productName: string;
+  variantLabel: string;
+  sku: string | null;
+  unitPricePaise: number;
+  quantity: number;
+  lineTotalPaise: number;
+}
 
 export interface OrderConfirmation {
   orderId: string;
@@ -65,6 +75,7 @@ export interface OrderConfirmation {
   shippingPaise: number;
   totalPaise: number;
   duplicate: boolean;
+  items?: OrderConfirmationItem[];
 }
 
 /**
@@ -143,11 +154,32 @@ export async function createPendingOrderViaRpc(
     shipping_paise?: number;
     total_paise?: number;
     duplicate?: boolean;
+    items?: Array<{
+      product_name?: string;
+      variant_label?: string;
+      sku?: string | null;
+      unit_price_paise?: number;
+      quantity?: number;
+      line_total_paise?: number;
+    }>;
   } | null;
 
   if (!row?.order_id || !row.order_number || typeof row.total_paise !== "number") {
     return { ok: false, error: "Unexpected response while creating your order." };
   }
+
+  const items: OrderConfirmationItem[] = Array.isArray(row.items)
+    ? row.items
+        .filter((i) => typeof i.product_name === "string" && typeof i.line_total_paise === "number")
+        .map((i) => ({
+          productName: i.product_name!,
+          variantLabel: typeof i.variant_label === "string" ? i.variant_label : "Default",
+          sku: typeof i.sku === "string" ? i.sku : null,
+          unitPricePaise: typeof i.unit_price_paise === "number" ? i.unit_price_paise : 0,
+          quantity: typeof i.quantity === "number" ? i.quantity : 1,
+          lineTotalPaise: i.line_total_paise!,
+        }))
+    : [];
 
   return {
     ok: true,
@@ -159,6 +191,7 @@ export async function createPendingOrderViaRpc(
       shippingPaise: row.shipping_paise ?? 0,
       totalPaise: row.total_paise,
       duplicate: Boolean(row.duplicate),
+      items,
     },
   };
 }

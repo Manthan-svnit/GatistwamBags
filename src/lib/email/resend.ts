@@ -1,0 +1,193 @@
+import { formatINR } from "@/lib/money";
+import { getResendEnv, type ResendEmailEnv } from "@/lib/server-env";
+
+export interface OrderEmailItem {
+  productName: string;
+  variantLabel: string;
+  sku: string | null;
+  unitPricePaise: number;
+  quantity: number;
+  lineTotalPaise: number;
+}
+
+export interface OrderEmailPayload {
+  orderId: string;
+  orderNumber: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  state: string;
+  pinCode: string;
+  subtotalPaise: number;
+  shippingPaise: number;
+  totalPaise: number;
+  items: OrderEmailItem[];
+}
+
+export function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buildItemsTableHtml(items: OrderEmailItem[]): string {
+  if (items.length === 0) {
+    return "<p>See the admin dashboard for order items.</p>";
+  }
+  const rows = items
+    .map(
+      (item) =>
+        `<tr>` +
+        `<td style="padding:6px 8px;border-bottom:1px solid #e6e0e6;">${escapeHtml(item.productName)} (${escapeHtml(item.variantLabel)})${item.sku ? ` · ${escapeHtml(item.sku)}` : ""}</td>` +
+        `<td style="padding:6px 8px;border-bottom:1px solid #e6e0e6;text-align:center;">${item.quantity}</td>` +
+        `<td style="padding:6px 8px;border-bottom:1px solid #e6e0e6;text-align:right;">${escapeHtml(formatINR(item.lineTotalPaise))}</td>` +
+        `</tr>`,
+    )
+    .join("");
+
+  return (
+    `<table style="width:100%;border-collapse:collapse;font-size:14px;">` +
+    `<thead><tr>` +
+    `<th style="padding:6px 8px;border-bottom:2px solid #24215f;text-align:left;">Item</th>` +
+    `<th style="padding:6px 8px;border-bottom:2px solid #24215f;text-align:center;">Qty</th>` +
+    `<th style="padding:6px 8px;border-bottom:2px solid #24215f;text-align:right;">Amount</th>` +
+    `</tr></thead>` +
+    `<tbody>${rows}</tbody></table>`
+  );
+}
+
+function buildTotalsHtml(order: OrderEmailPayload): string {
+  const shippingLabel = order.shippingPaise === 0 ? "Free" : formatINR(order.shippingPaise);
+  return (
+    `<p style="margin:12px 0 4px;">Subtotal: <strong>${escapeHtml(formatINR(order.subtotalPaise))}</strong></p>` +
+    `<p style="margin:4px 0;">Shipping: <strong>${escapeHtml(shippingLabel)}</strong></p>` +
+    `<p style="margin:6px 0;font-size:16px;">Total: <strong>${escapeHtml(formatINR(order.totalPaise))}</strong></p>`
+  );
+}
+
+function buildAddressHtml(order: OrderEmailPayload): string {
+  const line2 = order.addressLine2 ? `, ${escapeHtml(order.addressLine2)}` : "";
+  return (
+    `<p style="margin:4px 0;">${escapeHtml(order.addressLine1)}${line2}<br/>` +
+    `${escapeHtml(order.city)}, ${escapeHtml(order.state)} – ${escapeHtml(order.pinCode)}</p>`
+  );
+}
+
+export function buildStoreAlertEmailHtml(order: OrderEmailPayload): string {
+  return (
+    `<div style="font-family:sans-serif;color:#1e1b3a;max-width:600px;">` +
+    `<h1 style="font-size:20px;color:#24215f;">New order ${escapeHtml(order.orderNumber)}</h1>` +
+    `<p>Status: <strong>Pending</strong> · Payment: <strong>Unpaid</strong></p>` +
+    `<h2 style="font-size:15px;margin-top:16px;">Customer</h2>` +
+    `<p style="margin:4px 0;">${escapeHtml(order.contactName)}<br/>${escapeHtml(order.contactEmail)}<br/>${escapeHtml(order.contactPhone)}</p>` +
+    `<h2 style="font-size:15px;margin-top:16px;">Delivery address</h2>` +
+    buildAddressHtml(order) +
+    `<h2 style="font-size:15px;margin-top:16px;">Items</h2>` +
+    buildItemsTableHtml(order.items) +
+    buildTotalsHtml(order) +
+    `</div>`
+  );
+}
+
+export function buildCustomerConfirmationEmailHtml(order: OrderEmailPayload): string {
+  return (
+    `<div style="font-family:sans-serif;color:#1e1b3a;max-width:600px;">` +
+    `<h1 style="font-size:20px;color:#24215f;">Thank you for your order, ${escapeHtml(order.contactName)}!</h1>` +
+    `<p>We received your order request <strong>${escapeHtml(order.orderNumber)}</strong>. Our team will contact you shortly to confirm your order and arrange payment. No money has been charged yet.</p>` +
+    `<h2 style="font-size:15px;margin-top:16px;">Order summary</h2>` +
+    buildItemsTableHtml(order.items) +
+    buildTotalsHtml(order) +
+    `<h2 style="font-size:15px;margin-top:16px;">Delivery address</h2>` +
+    buildAddressHtml(order) +
+    `<p style="margin-top:16px;font-size:13px;color:#5f5b73;">— Gatistwam</p>` +
+    `</div>`
+  );
+}
+
+async function sendResendEmail(
+  env: ResendEmailEnv,
+  fetchImpl: typeof fetch,
+  payload: {
+    to: string;
+    subject: string;
+    html: string;
+    idempotencyKey: string;
+  },
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const response = await fetchImpl("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": payload.idempotencyKey,
+      },
+      body: JSON.stringify({
+        from: env.ORDER_EMAIL_FROM,
+        to: [payload.to],
+        subject: payload.subject,
+        html: payload.html,
+      }),
+    });
+
+    if (!response.ok) {
+      return { ok: false, error: `Resend responded with status ${response.status}` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Network error" };
+  }
+}
+
+/**
+ * Sends both the store alert email and customer confirmation email via the
+ * Resend HTTP API. Never throws so email failures can never fail an order.
+ */
+export async function sendOrderEmails(
+  order: OrderEmailPayload,
+  options?: {
+    env?: ResendEmailEnv | null;
+    fetchImpl?: typeof fetch;
+  },
+): Promise<{ storeAlertSent: boolean; customerSent: boolean; skipped?: boolean }> {
+  const emailEnv = options?.env !== undefined ? options.env : getResendEnv();
+  if (!emailEnv) {
+    console.warn("Order emails skipped: RESEND_API_KEY, ORDER_EMAIL_FROM, or ORDER_ALERT_EMAIL not set.");
+    return { storeAlertSent: false, customerSent: false, skipped: true };
+  }
+
+  const fetchImpl = options?.fetchImpl ?? fetch;
+
+  const [storeResult, customerResult] = await Promise.all([
+    sendResendEmail(emailEnv, fetchImpl, {
+      to: emailEnv.ORDER_ALERT_EMAIL,
+      subject: `New order ${order.orderNumber} (${formatINR(order.totalPaise)})`,
+      html: buildStoreAlertEmailHtml(order),
+      idempotencyKey: `order-alert-${order.orderId}`,
+    }),
+    sendResendEmail(emailEnv, fetchImpl, {
+      to: order.contactEmail,
+      subject: `Order received: ${order.orderNumber} — Gatistwam`,
+      html: buildCustomerConfirmationEmailHtml(order),
+      idempotencyKey: `order-confirm-${order.orderId}`,
+    }),
+  ]);
+
+  if (!storeResult.ok) {
+    console.error("Store order alert email failed:", storeResult.error);
+  }
+  if (!customerResult.ok) {
+    console.error("Customer order confirmation email failed:", customerResult.error);
+  }
+
+  return {
+    storeAlertSent: storeResult.ok,
+    customerSent: customerResult.ok,
+  };
+}

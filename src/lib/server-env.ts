@@ -82,3 +82,36 @@ export function getServerEnv(sourceEnv: Record<string, string | undefined> = pro
     SUPABASE_ANON_KEY: parsed.SUPABASE_ANON_KEY,
   };
 }
+
+export interface ResendEmailEnv {
+  RESEND_API_KEY: string;
+  ORDER_EMAIL_FROM: string;
+  ORDER_ALERT_EMAIL: string;
+}
+
+/**
+ * Returns Resend email config when all 3 server-only env vars are set, or null
+ * so missing email config skips sending cleanly instead of breaking orders.
+ */
+export function getResendEnv(
+  sourceEnv: Record<string, string | undefined> = process.env,
+): ResendEmailEnv | null {
+  const apiKey = sourceEnv.RESEND_API_KEY?.trim();
+  const from = sourceEnv.ORDER_EMAIL_FROM?.trim();
+  const alertTo = sourceEnv.ORDER_ALERT_EMAIL?.trim();
+  if (!apiKey || !from || !alertTo) {
+    return null;
+  }
+  return {
+    RESEND_API_KEY: apiKey,
+    ORDER_EMAIL_FROM: from,
+    ORDER_ALERT_EMAIL: alertTo,
+  };
+}
+
+export function getTurnstileSecretKey(
+  sourceEnv: Record<string, string | undefined> = process.env,
+): string | null {
+  const key = sourceEnv.TURNSTILE_SECRET_KEY?.trim();
+  return key && key.length > 0 ? key : null;
+}

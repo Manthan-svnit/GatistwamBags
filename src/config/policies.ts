@@ -50,7 +50,7 @@ export const policies: Policy[] = [
         id: "shipping-charges",
         heading: "Shipping charges",
         paragraphs: [
-          `Orders of ${freeShippingLabel} or above qualify for free shipping. Orders below ${freeShippingLabel} carry a standard shipping fee of TODO(client): shipping charge.`,
+          `Orders of ${freeShippingLabel} or above qualify for free shipping. Orders below ${freeShippingLabel} carry a standard shipping fee of ${formatINR(9900)}.`,
         ],
       },
       {
@@ -128,7 +128,7 @@ export const policies: Policy[] = [
         id: "refunds",
         heading: "Refunds",
         paragraphs: [
-          "Approved refunds are sent to your original payment method within TODO(client): working days after inspection. Bank or payment-provider settlement times may add a few extra days.",
+          "Approved refunds are arranged directly with you within TODO(client): working days after inspection. Bank settlement times may add a few extra days.",
         ],
       },
       {
@@ -202,14 +202,14 @@ export const policies: Policy[] = [
         id: "payments",
         heading: "Payments",
         paragraphs: [
-          "Online payments are processed securely by our payment provider. We do not store card numbers, CVVs, or UPI PINs on our systems.",
+          "Online payments are not currently processed on this website. After you place an order request, our team contacts you directly to confirm availability and arrange payment. We never collect or store card numbers, CVVs, or UPI PINs.",
         ],
       },
       {
         id: "data-sharing",
         heading: "Who we share data with",
         paragraphs: [
-          "We share only the minimum data needed with trusted service providers: our payment provider, courier partners, email and hosting providers, and analytics tools (if enabled). TODO(client): list final third-party providers.",
+          "We share only the minimum data needed with trusted service providers: our courier partners, email (Resend), database (Supabase), image hosting (Cloudinary), and hosting provider (Cloudflare). TODO(client): confirm final provider list.",
         ],
       },
       {
@@ -310,7 +310,7 @@ export const policies: Policy[] = [
         id: "payments",
         heading: "Payments",
         paragraphs: [
-          "Orders are dispatched only after payment confirmation from our payment provider (unless cash on delivery is expressly offered).",
+          "Online payments are not currently enabled on this website. Orders are confirmed and dispatched only after our team contacts you and confirms payment directly.",
         ],
       },
       {

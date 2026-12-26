@@ -25,19 +25,19 @@ export const faqGroups: FaqGroup[] = [
         id: "how-to-order",
         question: "How do I place an order?",
         answer:
-          "Browse our collections, pick your preferred colour or size, add items to your cart, and follow the checkout steps to confirm your delivery address and payment.",
+          "Browse our collections, pick your preferred colour or size, add items to your cart, and submit your delivery details at checkout. Our team will contact you to confirm the order and arrange payment.",
       },
       {
         id: "payment-methods",
         question: "Which payment methods do you accept?",
         answer:
-          "We accept UPI, debit and credit cards, netbanking, and popular wallets through a secure payment provider. TODO(client): confirm whether cash on delivery is offered.",
+          "Online payment is not enabled yet. Once you place an order request, we will contact you directly to confirm availability and arrange payment. TODO(client): confirm accepted payment methods (UPI/bank transfer/COD).",
       },
       {
         id: "card-storage",
         question: "Do you store my card details?",
         answer:
-          "No. Payments are handled directly by our payment provider, and we do not store your card number, CVV, or UPI PIN on our servers.",
+          "No. This website does not process online payments or collect card numbers, CVVs, or UPI PINs.",
       },
       {
         id: "cancel-order",
@@ -60,7 +60,7 @@ export const faqGroups: FaqGroup[] = [
       {
         id: "shipping-charges",
         question: "How much does shipping cost?",
-        answer: `Orders of ${freeShippingLabel} or more qualify for free shipping. For smaller orders, shipping charges are calculated at checkout. TODO(client): confirm flat shipping fee and free-shipping threshold.`,
+        answer: `Orders of ${freeShippingLabel} or more qualify for free shipping. For orders below ${freeShippingLabel}, a standard shipping fee of ${formatINR(9900)} applies.`,
       },
       {
         id: "order-tracking",
@@ -90,7 +90,7 @@ export const faqGroups: FaqGroup[] = [
         id: "how-refunds-work",
         question: "How do refunds work?",
         answer:
-          "After the returned item is received and checked, approved refunds are issued to your original payment method. TODO(client): confirm refund processing working days.",
+          "After the returned item is received and checked, approved refunds are arranged directly with you. TODO(client): confirm refund processing working days.",
       },
       {
         id: "damaged-item",

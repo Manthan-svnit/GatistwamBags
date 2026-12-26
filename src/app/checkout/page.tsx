@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { getCurrentAccountSession, getCurrentUserProfile } from "@/lib/auth/require-admin";
 import { isCheckoutEnabled } from "@/lib/checkout/orders";
 import { getSiteSettings } from "@/lib/content/storefront-content";
+import { env } from "@/lib/env";
 import { readCatalogSource } from "@/lib/server-env";
 
 export const metadata: Metadata = {
@@ -51,6 +52,11 @@ export default async function CheckoutPage() {
     }
   }
 
+  const turnstileSiteKey =
+    process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
+    env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
+    null;
+
   return (
     <div>
       <PageHeader
@@ -70,6 +76,7 @@ export default async function CheckoutPage() {
           checkoutEnabled={checkoutEnabled}
           isSupabaseMode={isSupabaseMode}
           isSignedIn={isSignedIn}
+          turnstileSiteKey={turnstileSiteKey}
         />
       </ListingContainer>
     </div>

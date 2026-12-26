@@ -17,6 +17,7 @@ import { placePendingOrderAction } from "@/lib/checkout/actions";
 import { calculateShippingPaise, type OrderConfirmation } from "@/lib/checkout/orders";
 import { formatINR } from "@/lib/money";
 import { estimateDelivery } from "@/lib/shipping/estimate";
+import { TurnstileWidget } from "./turnstile-widget";
 
 export interface CheckoutPrefill {
   name: string;
@@ -35,6 +36,7 @@ export interface CheckoutClientProps {
   checkoutEnabled: boolean;
   isSupabaseMode: boolean;
   isSignedIn: boolean;
+  turnstileSiteKey?: string | null;
 }
 
 const selectClassName =
@@ -53,12 +55,15 @@ export function CheckoutClient({
   checkoutEnabled,
   isSupabaseMode,
   isSignedIn,
+  turnstileSiteKey = null,
 }: CheckoutClientProps) {
   const items = useCartItems();
   const { summary, isLoading, error: cartError, retry } = useCartSummary();
   const [isPending, startTransition] = React.useTransition();
 
   const idempotencyKeyRef = React.useRef<string>("");
+  const [turnstileToken, setTurnstileToken] = React.useState("");
+  const [turnstileResetSignal, setTurnstileResetSignal] = React.useState(0);
   const [name, setName] = React.useState(prefill.name);
   const [email, setEmail] = React.useState(prefill.email);
   const [phone, setPhone] = React.useState(prefill.phone);
@@ -81,11 +86,15 @@ export function CheckoutClient({
   const totalPaise =
     computedShipping !== null ? summary.subtotalPaise + computedShipping : null;
 
+  const handleTurnstileToken = React.useCallback((token: string) => setTurnstileToken(token), []);
+  const handleTurnstileClear = React.useCallback(() => setTurnstileToken(""), []);
+
   const canPlaceOrder =
     checkoutEnabled &&
     isSupabaseMode &&
     summary.canCheckout &&
     !shippingMissing &&
+    (!turnstileSiteKey || turnstileToken.length > 0) &&
     !isPending;
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -110,6 +119,7 @@ export function CheckoutClient({
         city,
         state: stateName,
         pinCode,
+        ...(turnstileToken ? { turnstileToken } : {}),
         items: summary.lines
           .filter((line) => line.status === "ok")
           .map((line) => ({
@@ -122,6 +132,10 @@ export function CheckoutClient({
       if (!result.ok || !result.order) {
         setFormError(result.error ?? "Could not place your order. Please try again.");
         if (result.fieldErrors) setFieldErrors(result.fieldErrors);
+        if (turnstileSiteKey) {
+          setTurnstileToken("");
+          setTurnstileResetSignal((count) => count + 1);
+        }
         return;
       }
 
@@ -477,6 +491,15 @@ export function CheckoutClient({
             <p className="text-xs text-muted-foreground">
               Order submission requires Supabase catalog mode.
             </p>
+          )}
+
+          {turnstileSiteKey && checkoutEnabled && (
+            <TurnstileWidget
+              siteKey={turnstileSiteKey}
+              onToken={handleTurnstileToken}
+              onClear={handleTurnstileClear}
+              resetSignal={turnstileResetSignal}
+            />
           )}
 
           <Button type="submit" size="lg" className="w-full" loading={isPending} disabled={!canPlaceOrder}>

@@ -116,6 +116,7 @@ describe("checkout order helpers", () => {
         shippingPaise: 6000,
         totalPaise: 56000,
         duplicate: true,
+        items: [],
       },
     });
 
