@@ -15,28 +15,40 @@ function parseOrigin(raw: string | null | undefined): URL | null {
   }
 }
 
-function isAllowedOrigin(candidate: URL, fallbackOrigin: URL): boolean {
+function isAllowedOrigin(
+  candidate: URL,
+  fallbackOrigin: URL,
+  allowLocalhost: boolean,
+): boolean {
   const host = candidate.hostname.toLowerCase();
-  if (host === "localhost" || host === "127.0.0.1") {
+  if (allowLocalhost && (host === "localhost" || host === "127.0.0.1")) {
     return true;
   }
   return candidate.origin === fallbackOrigin.origin;
 }
 
-export function resolveOAuthOrigin(headerStore: HeaderReader, fallbackSiteUrl: string): string {
+export function resolveOAuthOrigin(
+  headerStore: HeaderReader,
+  fallbackSiteUrl: string,
+  options?: { allowLocalhost?: boolean },
+): string {
   const fallback = parseOrigin(fallbackSiteUrl) ?? new URL("http://localhost:3000");
+  const allowLocalhost = options?.allowLocalhost ?? process.env.NODE_ENV !== "production";
 
   const originHeader = parseOrigin(headerStore.get("origin"));
-  if (originHeader && isAllowedOrigin(originHeader, fallback)) {
+  if (originHeader && isAllowedOrigin(originHeader, fallback, allowLocalhost)) {
     return originHeader.origin;
   }
 
   const forwardedHost = headerStore.get("x-forwarded-host")?.split(",")[0]?.trim();
   const forwardedProto = headerStore.get("x-forwarded-proto")?.split(",")[0]?.trim();
   if (forwardedHost) {
-    const proto = forwardedProto === "http" || forwardedProto === "https" ? forwardedProto : fallback.protocol.replace(":", "");
+    const proto =
+      forwardedProto === "http" || forwardedProto === "https"
+        ? forwardedProto
+        : fallback.protocol.replace(":", "");
     const candidate = parseOrigin(`${proto}://${forwardedHost}`);
-    if (candidate && isAllowedOrigin(candidate, fallback)) {
+    if (candidate && isAllowedOrigin(candidate, fallback, allowLocalhost)) {
       return candidate.origin;
     }
   }
@@ -44,11 +56,11 @@ export function resolveOAuthOrigin(headerStore: HeaderReader, fallbackSiteUrl: s
   const hostHeader = headerStore.get("host")?.split(",")[0]?.trim();
   if (hostHeader) {
     const proto =
-      hostHeader.startsWith("localhost") || hostHeader.startsWith("127.0.0.1")
+      allowLocalhost && (hostHeader.startsWith("localhost") || hostHeader.startsWith("127.0.0.1"))
         ? "http"
         : fallback.protocol.replace(":", "");
     const candidate = parseOrigin(`${proto}://${hostHeader}`);
-    if (candidate && isAllowedOrigin(candidate, fallback)) {
+    if (candidate && isAllowedOrigin(candidate, fallback, allowLocalhost)) {
       return candidate.origin;
     }
   }

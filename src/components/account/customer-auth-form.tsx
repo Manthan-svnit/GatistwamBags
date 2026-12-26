@@ -22,6 +22,8 @@ const initialState: LoginActionState = {};
 
 export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthFormProps) {
   const [mode, setMode] = React.useState<"signin" | "signup">("signin");
+  const signinTabRef = React.useRef<HTMLButtonElement>(null);
+  const signupTabRef = React.useRef<HTMLButtonElement>(null);
 
   const [loginState, loginAction, isLoginPending] = React.useActionState(
     signInWithPasswordAction,
@@ -33,8 +35,25 @@ export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthF
   );
 
   const errorMessage =
-    mode === "signin" ? (loginState.error ?? initialError) : (signUpState.error ?? initialError);
+    mode === "signin" ? (loginState.error ?? initialError) : signUpState.error;
   const successMessage = mode === "signup" ? (signUpState.success ?? initialMessage) : initialMessage;
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      event.preventDefault();
+      const nextMode = mode === "signin" ? "signup" : "signin";
+      setMode(nextMode);
+      (nextMode === "signin" ? signinTabRef : signupTabRef).current?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      setMode("signin");
+      signinTabRef.current?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      setMode("signup");
+      signupTabRef.current?.focus();
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -44,10 +63,15 @@ export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthF
         className="grid grid-cols-2 gap-1 rounded-md border border-border bg-secondary p-1"
       >
         <button
+          ref={signinTabRef}
+          id="account-tab-signin"
           type="button"
           role="tab"
           aria-selected={mode === "signin"}
+          aria-controls="account-panel-signin"
+          tabIndex={mode === "signin" ? 0 : -1}
           onClick={() => setMode("signin")}
+          onKeyDown={handleTabKeyDown}
           className={
             mode === "signin"
               ? "inline-flex min-h-11 items-center justify-center rounded-sm bg-card px-3 text-sm font-semibold text-primary shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -57,10 +81,15 @@ export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthF
           Sign in
         </button>
         <button
+          ref={signupTabRef}
+          id="account-tab-signup"
           type="button"
           role="tab"
           aria-selected={mode === "signup"}
+          aria-controls="account-panel-signup"
+          tabIndex={mode === "signup" ? 0 : -1}
           onClick={() => setMode("signup")}
+          onKeyDown={handleTabKeyDown}
           className={
             mode === "signup"
               ? "inline-flex min-h-11 items-center justify-center rounded-sm bg-card px-3 text-sm font-semibold text-primary shadow-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -105,7 +134,12 @@ export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthF
       </div>
 
       {mode === "signin" ? (
-        <form action={loginAction} className="space-y-4">
+        <div
+          id="account-panel-signin"
+          role="tabpanel"
+          aria-labelledby="account-tab-signin"
+        >
+          <form action={loginAction} className="space-y-4">
           <input type="hidden" name="next" value="/account" />
 
           <FormField label="Email address" htmlFor="account-signin-email">
@@ -145,56 +179,63 @@ export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthF
           <Button type="submit" className="w-full" loading={isLoginPending}>
             Sign in
           </Button>
-        </form>
+          </form>
+        </div>
       ) : (
-        <form action={signUpAction} className="space-y-4">
-          <FormField label="Full name" htmlFor="account-signup-name">
-            {(props) => (
-              <Input
-                {...props}
-                name="fullName"
-                type="text"
-                autoComplete="name"
-                required
-                placeholder="Aditi Rao"
-              />
-            )}
-          </FormField>
+        <div
+          id="account-panel-signup"
+          role="tabpanel"
+          aria-labelledby="account-tab-signup"
+        >
+          <form action={signUpAction} className="space-y-4">
+            <FormField label="Full name" htmlFor="account-signup-name">
+              {(props) => (
+                <Input
+                  {...props}
+                  name="fullName"
+                  type="text"
+                  autoComplete="name"
+                  required
+                  placeholder="Aditi Rao"
+                />
+              )}
+            </FormField>
 
-          <FormField label="Email address" htmlFor="account-signup-email">
-            {(props) => (
-              <Input
-                {...props}
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                placeholder="you@example.com"
-              />
-            )}
-          </FormField>
+            <FormField label="Email address" htmlFor="account-signup-email">
+              {(props) => (
+                <Input
+                  {...props}
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  placeholder="you@example.com"
+                />
+              )}
+            </FormField>
 
-          <FormField
-            label="Password"
-            htmlFor="account-signup-password"
-            hint="At least 8 characters."
-          >
-            {(props) => (
-              <Input
-                {...props}
-                name="password"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-              />
-            )}
-          </FormField>
+            <FormField
+              label="Password"
+              htmlFor="account-signup-password"
+              hint="At least 8 characters."
+            >
+              {(props) => (
+                <Input
+                  {...props}
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
+                />
+              )}
+            </FormField>
 
-          <Button type="submit" className="w-full" loading={isSignUpPending}>
-            Create account
-          </Button>
-        </form>
+            <Button type="submit" className="w-full" loading={isSignUpPending}>
+              Create account
+            </Button>
+          </form>
+        </div>
       )}
     </div>
   );

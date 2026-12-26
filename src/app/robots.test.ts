@@ -26,7 +26,17 @@ describe("robots.ts", () => {
         {
           userAgent: "*",
           allow: "/",
-          disallow: ["/cart", "/wishlist", "/account", "/search", "/styleguide"],
+          disallow: [
+            "/cart",
+            "/wishlist",
+            "/account",
+            "/search",
+            "/styleguide",
+            "/admin",
+            "/checkout",
+            "/api",
+            "/auth",
+          ],
         },
       ],
       sitemap: "https://gatistwam.in/sitemap.xml",

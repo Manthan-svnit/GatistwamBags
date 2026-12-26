@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PolicyPage } from "@/components/shop/policy-page";
 import { getPolicyBySlug, policySlugs } from "@/config/policies";
+import { getSiteSettings } from "@/lib/content/storefront-content";
 
 interface PolicyRouteProps {
   params: Promise<{ slug: string }>;
@@ -28,8 +29,8 @@ export async function generateMetadata({ params }: PolicyRouteProps): Promise<Me
 }
 
 async function PolicyContent({ params }: PolicyRouteProps) {
-  const { slug } = await params;
-  const policy = getPolicyBySlug(slug);
+  const [{ slug }, settings] = await Promise.all([params, getSiteSettings()]);
+  const policy = getPolicyBySlug(slug, settings);
 
   if (!policy) {
     notFound();

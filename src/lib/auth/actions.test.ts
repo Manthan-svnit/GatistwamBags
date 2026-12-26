@@ -12,6 +12,7 @@ const signUp = vi.fn();
 const resetPasswordForEmail = vi.fn();
 const updateUser = vi.fn();
 const signInWithOAuth = vi.fn();
+const verifyOtp = vi.fn();
 const signOut = vi.fn();
 const getUser = vi.fn();
 const maybeSingle = vi.fn();
@@ -37,6 +38,7 @@ vi.mock("./supabase-server", () => ({
       resetPasswordForEmail,
       updateUser,
       signInWithOAuth,
+      verifyOtp,
       signOut,
       getUser,
     },
@@ -206,5 +208,33 @@ describe("auth actions", () => {
 
     await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT:/admin/login");
     expect(signOut).toHaveBeenCalledTimes(2);
+  });
+
+  it("verifies OTP via POST for cross-device signup and recovery links", async () => {
+    const { confirmEmailOtpAction } = await import("./actions");
+
+    verifyOtp.mockResolvedValueOnce({ error: null });
+    const recoveryFd = new FormData();
+    recoveryFd.set("token_hash", "hash_rec_1");
+    recoveryFd.set("type", "recovery");
+    await expect(confirmEmailOtpAction({}, recoveryFd)).rejects.toThrow(
+      "NEXT_REDIRECT:/account/reset-password",
+    );
+    expect(verifyOtp).toHaveBeenCalledWith({ token_hash: "hash_rec_1", type: "recovery" });
+
+    verifyOtp.mockResolvedValueOnce({ error: null });
+    const signupFd = new FormData();
+    signupFd.set("token_hash", "hash_up_1");
+    signupFd.set("type", "signup");
+    await expect(confirmEmailOtpAction({}, signupFd)).rejects.toThrow(
+      "NEXT_REDIRECT:/account?message=email_confirmed",
+    );
+
+    verifyOtp.mockResolvedValueOnce({ error: { message: "Token expired" } });
+    const expiredFd = new FormData();
+    expiredFd.set("token_hash", "hash_bad");
+    expiredFd.set("type", "recovery");
+    const res = await confirmEmailOtpAction({}, expiredFd);
+    expect(res.error).toMatch(/invalid or has expired/i);
   });
 });

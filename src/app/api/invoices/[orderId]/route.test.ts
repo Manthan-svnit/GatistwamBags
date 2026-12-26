@@ -71,5 +71,6 @@ describe("GET /api/invoices/[orderId]", () => {
     expect(res.headers.get("Content-Disposition")).toContain("GTW-INV-00009-CANCELLED.pdf");
     expect(res.headers.get("X-Invoice-Status")).toBe("cancelled");
     expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff");
   });
 });

@@ -115,4 +115,34 @@ describe("json-ld helpers", () => {
     expect(serialized).not.toContain("TODO(client)");
     expect(() => JSON.parse(serialized)).not.toThrow();
   });
+
+  it("keeps full Cloudinary URLs untouched in Product JSON-LD and uses admin settings for Organization JSON-LD", () => {
+    const baseProduct = products.find((p) => p.id === "prod-01")!;
+    const cloudUrl = "https://res.cloudinary.com/ept7egv6/image/upload/v1/bag.jpg";
+    const productJsonLd = buildProductJsonLd({
+      product: {
+        ...baseProduct,
+        images: [
+          { src: cloudUrl, alt: "Bag" },
+          { src: "/placeholders/bag-1.svg", alt: "Local" },
+        ],
+      },
+      siteUrl: SITE_URL,
+    });
+    expect(productJsonLd.image).toEqual([cloudUrl, `${SITE_URL}/placeholders/bag-1.svg`]);
+
+    const orgJsonLd = buildOrganizationJsonLd({
+      siteUrl: SITE_URL,
+      settings: {
+        email: "care@gatistwam.in",
+        phone: "+91 98765 43210",
+        socialLinks: [{ label: "Instagram", href: "https://instagram.com/gatistwam" }],
+      },
+    });
+    expect(orgJsonLd).toMatchObject({
+      email: "care@gatistwam.in",
+      telephone: "+91 98765 43210",
+      sameAs: ["https://instagram.com/gatistwam"],
+    });
+  });
 });

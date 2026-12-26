@@ -33,4 +33,18 @@ describe("policies/[slug]/page", () => {
     expect(screen.getByRole("heading", { level: 1, name: policy.title })).toBeInTheDocument();
     expectBasicA11y(container);
   });
+
+  it("injects admin site settings into policy copy", () => {
+    const privacy = getPolicyBySlug("privacy", {
+      businessName: "Gatistwam Bags LLP",
+      address: "12 Craft Street, Ahmedabad",
+      email: "care@gatistwam.in",
+      phone: "+91 98765 43210",
+      supportHours: "Mon-Sat 10am-6pm",
+    })!;
+    render(<PolicyPage policy={privacy} />);
+
+    expect(screen.getByText(/Gatistwam Bags LLP/)).toBeInTheDocument();
+    expect(screen.getByText(/12 Craft Street, Ahmedabad/)).toBeInTheDocument();
+  });
 });

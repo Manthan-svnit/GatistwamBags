@@ -18,8 +18,25 @@ export interface Policy {
 
 const freeShippingLabel = formatINR(freeShippingThresholdPaise);
 
+export interface PolicySiteDetails {
+  businessName: string;
+  address: string;
+  email: string;
+  phone: string;
+  supportHours: string;
+}
+
+const defaultPolicyDetails: PolicySiteDetails = {
+  businessName: siteConfig.businessName,
+  address: siteConfig.address,
+  email: siteConfig.email,
+  phone: siteConfig.phone,
+  supportHours: siteConfig.supportHours,
+};
+
 // TODO(client): have all four policies reviewed for accuracy and Indian legal compliance before launch.
-export const policies: Policy[] = [
+export function buildPolicies(details: PolicySiteDetails = defaultPolicyDetails): Policy[] {
+  return [
   {
     slug: "shipping",
     title: "Shipping policy",
@@ -78,7 +95,7 @@ export const policies: Policy[] = [
         id: "contact-us",
         heading: "Contact us",
         paragraphs: [
-          `For shipping questions, reach us at ${siteConfig.email} or ${siteConfig.phone} (${siteConfig.supportHours}).`,
+          `For shipping questions, reach us at ${details.email} or ${details.phone} (${details.supportHours}).`,
         ],
       },
     ],
@@ -114,7 +131,7 @@ export const policies: Policy[] = [
         id: "how-to-request",
         heading: "How to request a return",
         paragraphs: [
-          `Message us on WhatsApp or email ${siteConfig.email} with your order number, reason for return, and clear photos of the item.`,
+          `Message us on WhatsApp or email ${details.email} with your order number, reason for return, and clear photos of the item.`,
         ],
       },
       {
@@ -163,7 +180,7 @@ export const policies: Policy[] = [
         id: "contact-us",
         heading: "Contact us",
         paragraphs: [
-          `For return or refund help, contact ${siteConfig.email} or ${siteConfig.phone}.`,
+          `For return or refund help, contact ${details.email} or ${details.phone}.`,
         ],
       },
     ],
@@ -177,7 +194,7 @@ export const policies: Policy[] = [
         id: "who-we-are",
         heading: "Who we are",
         paragraphs: [
-          `This policy applies to ${siteConfig.businessName} (${siteConfig.name}), located at ${siteConfig.address}.`,
+          `This policy applies to ${details.businessName} (${siteConfig.name}), located at ${details.address}.`,
         ],
       },
       {
@@ -331,7 +348,7 @@ export const policies: Policy[] = [
         id: "intellectual-property",
         heading: "Intellectual property",
         paragraphs: [
-          `All text, product photos, illustrations, and branding on this website belong to ${siteConfig.businessName} and may not be reused without written permission.`,
+          `All text, product photos, illustrations, and branding on this website belong to ${details.businessName} and may not be reused without written permission.`,
         ],
       },
       {
@@ -366,15 +383,22 @@ export const policies: Policy[] = [
         id: "contact-us",
         heading: "Contact us",
         paragraphs: [
-          `For questions about these terms, contact ${siteConfig.email} or ${siteConfig.phone}.`,
+          `For questions about these terms, contact ${details.email} or ${details.phone}.`,
         ],
       },
     ],
   },
 ];
+}
+
+export const policies: Policy[] = buildPolicies();
 
 export const policySlugs: Policy["slug"][] = policies.map((policy) => policy.slug);
 
-export function getPolicyBySlug(slug: string): Policy | undefined {
-  return policies.find((policy) => policy.slug === slug);
+export function getPolicyBySlug(
+  slug: string,
+  details?: PolicySiteDetails,
+): Policy | undefined {
+  const list = details ? buildPolicies(details) : policies;
+  return list.find((policy) => policy.slug === slug);
 }

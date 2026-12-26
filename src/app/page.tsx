@@ -11,7 +11,7 @@ import { ProductCarousel } from "@/components/shop/product-carousel";
 import { SectionHeader } from "@/components/shop/section-header";
 import { story, trustItems, whyItems } from "@/config/home";
 import { buildCollectionBanners, catalog, resolveHeroSlides } from "@/lib/catalog";
-import { getHeroSlides } from "@/lib/content/storefront-content";
+import { getHeroSlides, getSiteSettings } from "@/lib/content/storefront-content";
 import { buildOrganizationJsonLd, buildWebSiteJsonLd, serializeJsonLd } from "@/lib/seo/json-ld";
 import { getSiteUrl } from "@/lib/seo/site-url";
 
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const [heroSlides, categories, newProducts, bestSellers, featuredProducts, testimonials] =
+  const [heroSlides, categories, newProducts, bestSellers, featuredProducts, testimonials, settings] =
     await Promise.all([
       getHeroSlides(),
       catalog.getCategories(),
@@ -31,6 +31,7 @@ export default async function HomePage() {
       catalog.getBestSellers(8),
       catalog.getFeaturedProducts(8),
       catalog.getTestimonials(3),
+      getSiteSettings(),
     ]);
 
   const resolvedSlides = resolveHeroSlides(heroSlides, categories);
@@ -44,7 +45,7 @@ export default async function HomePage() {
   const spotlightId = bestSellers.length > 0 ? "best-sellers" : "featured-bags";
 
   const siteUrl = getSiteUrl();
-  const organizationJsonLd = buildOrganizationJsonLd({ siteUrl });
+  const organizationJsonLd = buildOrganizationJsonLd({ siteUrl, settings });
   const webSiteJsonLd = buildWebSiteJsonLd({ siteUrl });
 
   return (

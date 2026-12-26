@@ -1,4 +1,4 @@
-import { siteConfig, socialLinks } from "@/config/site";
+import { siteConfig, socialLinks, type SocialLink } from "@/config/site";
 import { getPriceRange, isProductInStock, type Product } from "@/lib/catalog";
 import { isPlaceholder } from "@/lib/placeholders";
 
@@ -7,8 +7,12 @@ export function serializeJsonLd(data: unknown): string {
 }
 
 function toAbsoluteUrl(siteUrl: string, path: string): string {
+  const trimmed = path.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
   const base = siteUrl.replace(/\/+$/, "");
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const normalizedPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
   return `${base}${normalizedPath}`;
 }
 
@@ -94,11 +98,23 @@ function isPlaceholderSocialUrl(url: string): boolean {
   return isPlaceholder(url) || /\/TODO\b/i.test(url);
 }
 
+export interface OrganizationSettings {
+  email?: string;
+  phone?: string;
+  socialLinks?: SocialLink[];
+}
+
 export function buildOrganizationJsonLd({
   siteUrl,
+  settings,
 }: {
   siteUrl: string;
+  settings?: OrganizationSettings;
 }): Record<string, unknown> {
+  const email = settings?.email ?? siteConfig.email;
+  const phone = settings?.phone ?? siteConfig.phone;
+  const links = settings?.socialLinks ?? socialLinks;
+
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -106,17 +122,17 @@ export function buildOrganizationJsonLd({
     url: toAbsoluteUrl(siteUrl, "/"),
   };
 
-  if (!isPlaceholder(siteConfig.email)) {
-    schema.email = siteConfig.email;
+  if (email && !isPlaceholder(email)) {
+    schema.email = email;
   }
 
-  if (!isPlaceholder(siteConfig.phone)) {
-    schema.telephone = siteConfig.phone;
+  if (phone && !isPlaceholder(phone)) {
+    schema.telephone = phone;
   }
 
-  const sameAs = socialLinks
+  const sameAs = links
     .map((link) => link.href)
-    .filter((href) => !isPlaceholderSocialUrl(href));
+    .filter((href) => href && !isPlaceholderSocialUrl(href));
 
   if (sameAs.length > 0) {
     schema.sameAs = sameAs;

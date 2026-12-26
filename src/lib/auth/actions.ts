@@ -40,6 +40,41 @@ const resetPasswordSchema = z
     path: ["confirmPassword"],
   });
 
+const confirmOtpSchema = z.object({
+  token_hash: z.string().trim().min(1, "Missing verification token.").max(512),
+  type: z.enum(["signup", "email", "recovery"]),
+});
+
+export async function confirmEmailOtpAction(
+  _prevState: LoginActionState,
+  formData: FormData,
+): Promise<LoginActionState> {
+  const parsed = confirmOtpSchema.safeParse({
+    token_hash: formData.get("token_hash"),
+    type: formData.get("type"),
+  });
+
+  if (!parsed.success) {
+    return { error: "This verification link is invalid or incomplete. Please request a new one." };
+  }
+
+  const supabase = await createSupabaseRouteClient();
+  const { error } = await supabase.auth.verifyOtp({
+    token_hash: parsed.data.token_hash,
+    type: parsed.data.type,
+  });
+
+  if (error) {
+    return { error: "This link is invalid or has expired. Please request a new one." };
+  }
+
+  if (parsed.data.type === "recovery") {
+    redirect("/account/reset-password");
+  }
+
+  redirect("/account?message=email_confirmed");
+}
+
 export async function signInWithPasswordAction(
   _prevState: LoginActionState,
   formData: FormData,
