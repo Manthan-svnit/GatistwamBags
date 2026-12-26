@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { MessageCircle } from "lucide-react";
+import { Download, Mail, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import {
+  resendOrderInvoiceAction,
   setOrderPaymentStatusAction,
   transitionOrderStatusAction,
 } from "@/lib/admin/order-actions";
@@ -95,6 +96,20 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
     });
   };
 
+  const handleResendInvoice = () => {
+    setError(null);
+    startTransition(async () => {
+      const result = await resendOrderInvoiceAction(order.id);
+      if (!result.ok) {
+        setError(result.error ?? "Could not resend invoice.");
+        toast.error(result.error ?? "Could not resend invoice.");
+        return;
+      }
+      toast.success(result.message ?? "Invoice emailed.");
+      router.refresh();
+    });
+  };
+
   return (
     <div className="space-y-6">
       {error && (
@@ -154,6 +169,56 @@ export function OrderDetailManager({ order }: OrderDetailManagerProps) {
             Mark paid
           </Button>
         </div>
+
+        {/* Invoice download & resend */}
+        {(order.invoice ||
+          order.status === "confirmed" ||
+          order.status === "shipped" ||
+          order.status === "delivered") && (
+          <div className="space-y-3 border-t border-border pt-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-medium text-foreground">Invoice:</span>
+              {order.invoice && (
+                <span className="font-mono text-xs font-semibold text-primary">
+                  {order.invoice.invoiceNumber}
+                </span>
+              )}
+              {order.invoice?.emailedAt && (
+                <Badge variant="eco">Emailed</Badge>
+              )}
+              {order.invoice?.gstBlocked && (
+                <Badge variant="sale">GST rules required</Badge>
+              )}
+            </div>
+
+            {order.invoice?.gstBlocked ? (
+              <p role="alert" className="text-xs font-medium text-destructive">
+                GSTIN is set in site settings. Configure HSN codes, GST rates, and CGST/SGST/IGST
+                rules before sending or downloading tax invoices.
+              </p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {order.invoice && (
+                  <Button asChild variant="outline">
+                    <a href={`/api/invoices/${order.id}`} download>
+                      <Download className="size-4" aria-hidden="true" />
+                      <span>Download PDF</span>
+                    </a>
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isPending}
+                  onClick={handleResendInvoice}
+                >
+                  <Mail className="size-4" aria-hidden="true" />
+                  <span>{order.invoice?.emailedAt ? "Resend invoice" : "Send invoice"}</span>
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Valid order status transitions */}
         {allowedNext.length > 0 && (

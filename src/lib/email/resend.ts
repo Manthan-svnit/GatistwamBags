@@ -195,3 +195,76 @@ export async function sendOrderEmails(
     customerSent: customerResult.ok,
   };
 }
+
+export async function sendInvoiceEmail({
+  to,
+  customerName,
+  orderNumber,
+  invoiceNumber,
+  pdfBytes,
+  idempotencyKey,
+  env,
+  fetchImpl = fetch,
+}: {
+  to: string;
+  customerName: string;
+  orderNumber: string;
+  invoiceNumber: string;
+  pdfBytes: Uint8Array;
+  idempotencyKey: string;
+  env?: ResendEmailEnv | null;
+  fetchImpl?: typeof fetch;
+}): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
+  const emailEnv = env !== undefined ? env : getResendEnv();
+  if (!emailEnv) {
+    console.warn("Invoice email skipped: Resend env vars not set.");
+    return { ok: false, skipped: true };
+  }
+
+  // Pure Web-standard base64 conversion (Cloudflare Workers compatible)
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < pdfBytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...pdfBytes.subarray(i, i + chunkSize));
+  }
+  const contentBase64 = btoa(binary);
+
+  const html =
+    `<div style="font-family:sans-serif;color:#1e1b3a;max-width:600px;">` +
+    `<h1 style="font-size:20px;color:#24215f;">Invoice ${escapeHtml(invoiceNumber)}</h1>` +
+    `<p>Hi ${escapeHtml(customerName)},</p>` +
+    `<p>Your order <strong>${escapeHtml(orderNumber)}</strong> has been confirmed! Please find your invoice attached as a PDF.</p>` +
+    `<p style="margin-top:16px;font-size:13px;color:#5f5b73;">— Gatistwam</p>` +
+    `</div>`;
+
+  try {
+    const response = await fetchImpl("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${emailEnv.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({
+        from: emailEnv.ORDER_EMAIL_FROM,
+        to: [to],
+        reply_to: emailEnv.ORDER_ALERT_EMAIL,
+        subject: `Invoice ${invoiceNumber} for order ${orderNumber} — Gatistwam`,
+        html,
+        attachments: [
+          {
+            filename: `${invoiceNumber}.pdf`,
+            content: contentBase64,
+          },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      return { ok: false, error: `Resend responded with status ${response.status}` };
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Network error" };
+  }
+}

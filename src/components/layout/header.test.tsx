@@ -38,5 +38,8 @@ describe("Header", () => {
     expect(accountLink).toHaveAttribute("href", "/account");
     expect(accountLink).not.toHaveClass("hidden");
     expect(accountLink).toHaveClass("size-11");
+
+    const logoLink = screen.getByRole("link", { name: "Gatistwam home" });
+    expect(logoLink.querySelector("img")).toHaveAttribute("src", "/brand/logo-icon.svg");
   });
 });

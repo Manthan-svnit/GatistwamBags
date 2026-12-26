@@ -1,4 +1,6 @@
+import { Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   ORDER_STATUS_LABEL,
   type CustomerOrderSummary,
@@ -77,6 +79,17 @@ export function CustomerOrdersList({ orders }: CustomerOrdersListProps) {
                 <span>Total</span>
                 <span className="tabular-nums">{formatINR(order.totalPaise)}</span>
               </div>
+
+              {order.invoice && !order.invoice.gstBlocked && (
+                <div className="pt-1">
+                  <Button asChild variant="outline" className="w-full">
+                    <a href={`/api/invoices/${order.id}`} download>
+                      <Download className="size-4" aria-hidden="true" />
+                      <span>Download invoice ({order.invoice.invoiceNumber})</span>
+                    </a>
+                  </Button>
+                </div>
+              )}
             </li>
           ))}
         </ul>

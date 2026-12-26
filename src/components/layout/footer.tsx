@@ -33,7 +33,7 @@ export function Footer({
         <div className={`grid grid-cols-1 gap-8 sm:grid-cols-2 ${gridColsClass}`}>
           {/* Column 1: Brand & social */}
           <div className="flex flex-col gap-3">
-            <Logo className="w-fit" />
+            <Logo variant="footer" className="w-fit" />
             <p className="text-sm text-muted-foreground">{tagline}</p>
             {socialLinks.length > 0 && (
               <ul className="flex flex-wrap gap-3 pt-1" aria-label="Social links">

@@ -13,6 +13,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/admin/order-actions", () => ({
   transitionOrderStatusAction: vi.fn(async () => ({ ok: true, message: "Updated" })),
   setOrderPaymentStatusAction: vi.fn(async () => ({ ok: true, message: "Updated" })),
+  resendOrderInvoiceAction: vi.fn(async () => ({ ok: true, message: "Sent" })),
 }));
 
 describe("admin orders pages", () => {

@@ -75,6 +75,13 @@ export interface OrderStatusHistoryEntry {
   createdAt: string;
 }
 
+export interface OrderInvoiceSummary {
+  id: string;
+  invoiceNumber: string;
+  gstBlocked: boolean;
+  emailedAt: string | null;
+}
+
 export interface AdminOrderDetail extends AdminOrderSummary {
   addressLine1: string;
   addressLine2: string | null;
@@ -83,6 +90,7 @@ export interface AdminOrderDetail extends AdminOrderSummary {
   stockRestored: boolean;
   items: OrderItemSnapshot[];
   history: OrderStatusHistoryEntry[];
+  invoice?: OrderInvoiceSummary | null;
 }
 
 export interface CustomerOrderSummary {
@@ -95,6 +103,7 @@ export interface CustomerOrderSummary {
   totalPaise: number;
   createdAt: string;
   items: OrderItemSnapshot[];
+  invoice?: OrderInvoiceSummary | null;
 }
 
 export function buildOrderWhatsAppHref(order: Pick<
@@ -228,7 +237,7 @@ export async function getAdminOrderById(
 ): Promise<AdminOrderDetail | null> {
   if (!z.string().uuid().safeParse(orderId).success) return null;
 
-  const [orderRes, itemsRes, historyRes] = await Promise.all([
+  const [orderRes, itemsRes, historyRes, invoiceRes] = await Promise.all([
     client
       .from("orders")
       .select(
@@ -248,6 +257,11 @@ export async function getAdminOrderById(
       .select("id, from_status, to_status, note, created_at")
       .eq("order_id", orderId)
       .order("created_at", { ascending: false }),
+    client
+      .from("invoices")
+      .select("id, invoice_number, gst_blocked, emailed_at")
+      .eq("order_id", orderId)
+      .maybeSingle(),
   ]);
 
   if (orderRes.error) throw new Error(`Could not load order: ${orderRes.error.message}`);
@@ -256,6 +270,15 @@ export async function getAdminOrderById(
 
   const row = orderRes.data as RawOrderRow | null;
   if (!row) return null;
+
+  const rawInvoice = invoiceRes.error
+    ? null
+    : (invoiceRes.data as {
+        id: string;
+        invoice_number: string;
+        gst_blocked: boolean;
+        emailed_at: string | null;
+      } | null);
 
   return {
     id: row.id,
@@ -276,6 +299,14 @@ export async function getAdminOrderById(
     shippingPaise: row.shipping_paise,
     totalPaise: row.total_paise,
     createdAt: row.created_at,
+    invoice: rawInvoice
+      ? {
+          id: rawInvoice.id,
+          invoiceNumber: rawInvoice.invoice_number,
+          gstBlocked: Boolean(rawInvoice.gst_blocked),
+          emailedAt: rawInvoice.emailed_at,
+        }
+      : null,
     items: ((itemsRes.data ?? []) as RawOrderItemRow[]).map((item) => ({
       id: item.id,
       productName: item.product_name,
@@ -321,14 +352,38 @@ export async function listCustomerOwnOrders(
   if (rows.length === 0) return [];
 
   const orderIds = rows.map((r) => r.id);
-  const { data: itemRows, error: itemError } = await client
-    .from("order_items")
-    .select(
-      "id, order_id, product_name, product_slug, variant_label, sku, unit_price_paise, quantity, line_total_paise",
-    )
-    .in("order_id", orderIds);
+  const [{ data: itemRows, error: itemError }, invoiceRes] = await Promise.all([
+    client
+      .from("order_items")
+      .select(
+        "id, order_id, product_name, product_slug, variant_label, sku, unit_price_paise, quantity, line_total_paise",
+      )
+      .in("order_id", orderIds),
+    client
+      .from("invoices")
+      .select("id, order_id, invoice_number, gst_blocked, emailed_at")
+      .in("order_id", orderIds),
+  ]);
 
   if (itemError) throw new Error(`Could not load order items: ${itemError.message}`);
+
+  const invoiceByOrder = new Map<string, OrderInvoiceSummary>();
+  if (!invoiceRes.error && Array.isArray(invoiceRes.data)) {
+    for (const inv of invoiceRes.data as Array<{
+      id: string;
+      order_id: string;
+      invoice_number: string;
+      gst_blocked: boolean;
+      emailed_at: string | null;
+    }>) {
+      invoiceByOrder.set(inv.order_id, {
+        id: inv.id,
+        invoiceNumber: inv.invoice_number,
+        gstBlocked: Boolean(inv.gst_blocked),
+        emailedAt: inv.emailed_at,
+      });
+    }
+  }
 
   const itemsByOrder = new Map<string, OrderItemSnapshot[]>();
   for (const item of (itemRows ?? []) as RawOrderItemRow[]) {
@@ -356,5 +411,6 @@ export async function listCustomerOwnOrders(
     totalPaise: row.total_paise,
     createdAt: row.created_at,
     items: itemsByOrder.get(row.id) ?? [],
+    invoice: invoiceByOrder.get(row.id) ?? null,
   }));
 }

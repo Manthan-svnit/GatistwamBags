@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AdminLoginForm } from "@/components/admin/admin-login-form";
+import { Logo } from "@/components/layout/logo";
 import { getCurrentAdmin } from "@/lib/auth/require-admin";
 import { getSafeRedirectPath } from "@/lib/auth/safe-redirect";
 
@@ -50,7 +51,9 @@ async function AdminLoginContent({ searchParams }: AdminLoginPageProps) {
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-12">
       <div className="space-y-6 rounded-lg border border-border bg-card p-6 shadow-sm sm:p-8">
         <div className="space-y-1.5 text-center">
-          <p className="font-heading text-xl font-bold tracking-tight text-primary">Gatistwam</p>
+          <div className="flex justify-center">
+            <Logo variant="footer" />
+          </div>
           <h1 className="font-heading text-2xl font-semibold text-foreground">Admin sign in</h1>
           <p className="text-sm text-muted-foreground">
             Authorized team members only.
