@@ -121,6 +121,11 @@ export function ProductsList({
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="outline">
+            <a href="/api/admin/export/products" download>
+              Export CSV
+            </a>
+          </Button>
+          <Button asChild variant="outline">
             <Link href="/admin/products/import">Import CSV</Link>
           </Button>
           <Button asChild>

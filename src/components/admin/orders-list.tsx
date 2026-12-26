@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MessageCircle, Package, Search } from "lucide-react";
+import { Download, MessageCircle, Package, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -62,6 +62,18 @@ export function OrdersList({ orders, initialQuery, initialStatus }: OrdersListPr
 
   return (
     <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          {orders.length} {orders.length === 1 ? "order" : "orders"}
+        </p>
+        <Button asChild variant="outline">
+          <a href="/api/admin/export/orders" download>
+            <Download className="size-4" aria-hidden="true" />
+            <span>Export CSV</span>
+          </a>
+        </Button>
+      </div>
+
       <form
         onSubmit={(e) => {
           e.preventDefault();

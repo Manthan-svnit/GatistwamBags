@@ -44,6 +44,12 @@ export interface AuthAdminClient {
       };
       error: { message: string } | null;
     }>;
+    mfa?: {
+      getAuthenticatorAssuranceLevel(): Promise<{
+        data: { currentLevel: string | null; nextLevel: string | null } | null;
+        error: { message: string } | null;
+      }>;
+    };
   };
   from(table: string): {
     select(columns: string): {
@@ -168,11 +174,26 @@ export async function getCurrentAdmin(): Promise<AdminUser | null> {
   return result.ok ? result.admin : null;
 }
 
-export async function requireAdmin(options?: { next?: string }): Promise<AdminUser> {
+export async function requireAdmin(options?: {
+  next?: string;
+  allowMfaPending?: boolean;
+}): Promise<AdminUser> {
   const supabase = await createSupabaseServerClient();
-  const result = await checkAdminAccess(supabase as unknown as AuthAdminClient);
+  const client = supabase as unknown as AuthAdminClient;
+  const result = await checkAdminAccess(client);
 
   if (result.ok) {
+    if (!options?.allowMfaPending && client.auth.mfa?.getAuthenticatorAssuranceLevel) {
+      const aalRes = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (
+        !aalRes.error &&
+        aalRes.data?.nextLevel === "aal2" &&
+        aalRes.data.currentLevel !== "aal2"
+      ) {
+        const safeNext = options?.next ? getSafeRedirectPath(options.next, "/admin") : "/admin";
+        redirect(`/admin/mfa?next=${encodeURIComponent(safeNext)}`);
+      }
+    }
     return result.admin;
   }
 

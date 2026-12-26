@@ -68,6 +68,9 @@ export default async function AdminDashboardPage() {
           <Button asChild variant="outline">
             <Link href="/admin/reviews">Reviews</Link>
           </Button>
+          <Button asChild variant="outline">
+            <Link href="/admin/security">Security (2FA)</Link>
+          </Button>
         </div>
       </section>
     </div>
