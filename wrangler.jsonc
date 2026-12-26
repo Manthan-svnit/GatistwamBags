@@ -17,7 +17,8 @@
     "SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpodmRieXVtcHp5aHZuZGF3bHVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxMTA2NzEsImV4cCI6MjExMzY4NjY3MX0.SsS0g9DKvIBfDG2qQfBfkOmuIups4Qwqitq6o7D1U1E",
     "CLOUDINARY_CLOUD_NAME": "ept7egv6",
     "CLOUDINARY_API_KEY": "724143581358615",
-    "CATALOG_SOURCE": "supabase"
+    "CATALOG_SOURCE": "supabase",
+    "CHECKOUT_ENABLED": "true"
   },
   "workers_dev": false,
   "preview_urls": false
