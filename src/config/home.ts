@@ -115,8 +115,8 @@ export const trustItems: FeatureItem[] = [
   },
   {
     icon: "shieldCheck",
-    title: "Secure payments",
-    text: "UPI, cards, and netbanking.",
+    title: "Easy ordering",
+    text: "We confirm your order and arrange payment directly.",
   },
   {
     icon: "truck",

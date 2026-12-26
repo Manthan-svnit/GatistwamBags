@@ -94,7 +94,9 @@ export function Footer({
               {businessName} · GSTIN: {gstin}
             </p>
           </div>
-          <p className="font-medium text-foreground">UPI · Cards · Netbanking · Wallets</p>
+          <p className="font-medium text-foreground">
+            Payment arranged after order confirmation
+          </p>
         </div>
       </div>
     </footer>

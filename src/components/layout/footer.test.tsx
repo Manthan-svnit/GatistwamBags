@@ -30,5 +30,7 @@ describe("Footer", () => {
     }
 
     expect(screen.getByText(siteConfig.businessName, { exact: false })).toBeInTheDocument();
+    expect(screen.getByText("Payment arranged after order confirmation")).toBeInTheDocument();
+    expect(screen.queryByText(/netbanking|wallets/i)).not.toBeInTheDocument();
   });
 });

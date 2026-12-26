@@ -115,6 +115,7 @@ async function sendResendEmail(
   fetchImpl: typeof fetch,
   payload: {
     to: string;
+    replyTo: string;
     subject: string;
     html: string;
     idempotencyKey: string;
@@ -131,6 +132,7 @@ async function sendResendEmail(
       body: JSON.stringify({
         from: env.ORDER_EMAIL_FROM,
         to: [payload.to],
+        reply_to: payload.replyTo,
         subject: payload.subject,
         html: payload.html,
       }),
@@ -167,12 +169,14 @@ export async function sendOrderEmails(
   const [storeResult, customerResult] = await Promise.all([
     sendResendEmail(emailEnv, fetchImpl, {
       to: emailEnv.ORDER_ALERT_EMAIL,
+      replyTo: order.contactEmail,
       subject: `New order ${order.orderNumber} (${formatINR(order.totalPaise)})`,
       html: buildStoreAlertEmailHtml(order),
       idempotencyKey: `order-alert-${order.orderId}`,
     }),
     sendResendEmail(emailEnv, fetchImpl, {
       to: order.contactEmail,
+      replyTo: emailEnv.ORDER_ALERT_EMAIL,
       subject: `Order received: ${order.orderNumber} — Gatistwam`,
       html: buildCustomerConfirmationEmailHtml(order),
       idempotencyKey: `order-confirm-${order.orderId}`,

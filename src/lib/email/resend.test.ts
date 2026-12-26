@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { shippingReturnsHighlights } from "@/config/product-page";
 import {
   buildCustomerConfirmationEmailHtml,
   buildStoreAlertEmailHtml,
@@ -78,9 +79,17 @@ describe("Resend order emails", () => {
     expect((firstCall[1].headers as Record<string, string>)["Idempotency-Key"]).toBe(
       "order-alert-ord-uuid-1",
     );
+    expect(JSON.parse(firstCall[1].body as string)).toMatchObject({
+      to: ["owner@gatistwam.in"],
+      reply_to: "aditi@example.com",
+    });
     expect((secondCall[1].headers as Record<string, string>)["Idempotency-Key"]).toBe(
       "order-confirm-ord-uuid-1",
     );
+    expect(JSON.parse(secondCall[1].body as string)).toMatchObject({
+      to: ["aditi@example.com"],
+      reply_to: "owner@gatistwam.in",
+    });
 
     const failingFetch = vi.fn(async () => {
       throw new Error("Resend down");
@@ -94,5 +103,11 @@ describe("Resend order emails", () => {
       fetchImpl: failingFetch as unknown as typeof fetch,
     });
     expect(failedRes).toEqual({ storeAlertSent: false, customerSent: false });
+  });
+
+  it("matches manual payment wording in product-page highlights", () => {
+    const joined = shippingReturnsHighlights.join(" ");
+    expect(joined).toMatch(/arranged directly/i);
+    expect(joined).not.toMatch(/UPI|cards|netbanking/i);
   });
 });

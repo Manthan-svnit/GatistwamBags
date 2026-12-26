@@ -11,5 +11,6 @@ describe("TrustStrip", () => {
       expect(screen.getByText(item.title)).toBeInTheDocument();
       expect(screen.getByText(item.text)).toBeInTheDocument();
     }
+    expect(screen.queryByText(/netbanking|cards/i)).not.toBeInTheDocument();
   });
 });
