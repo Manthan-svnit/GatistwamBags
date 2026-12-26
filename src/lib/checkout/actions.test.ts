@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const rpcMock = vi.fn();
+const getUserMock = vi.fn();
 const sendOrderEmailsMock = vi.fn();
 const verifyTurnstileMock = vi.fn();
 let mockTurnstileSecret: string | null = null;
@@ -12,6 +13,9 @@ vi.mock("next/headers", () => ({
 
 vi.mock("@/lib/auth/supabase-server", () => ({
   createSupabaseRouteClient: async () => ({
+    auth: {
+      getUser: (...args: unknown[]) => getUserMock(...args),
+    },
     rpc: (...args: unknown[]) => rpcMock(...args),
   }),
 }));
@@ -54,6 +58,7 @@ describe("placePendingOrderAction", () => {
     vi.clearAllMocks();
     mockTurnstileSecret = null;
     mockCatalogSource = "supabase";
+    getUserMock.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
     vi.stubEnv("CHECKOUT_ENABLED", "true");
     vi.stubEnv("NODE_ENV", "test");
   });
@@ -120,6 +125,21 @@ describe("placePendingOrderAction", () => {
     const prodBlocked = await placePendingOrderAction(validInput);
     expect(prodBlocked.ok).toBe(false);
     expect(prodBlocked.error).toMatch(/verification is not configured/i);
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects unauthenticated requests before Turnstile or order creation", async () => {
+    getUserMock.mockResolvedValueOnce({ data: { user: null }, error: null });
+    mockTurnstileSecret = "cf-secret";
+
+    const { placePendingOrderAction } = await import("./actions");
+    const res = await placePendingOrderAction(validInput);
+    expect(res).toEqual({
+      ok: false,
+      code: "UNAUTHENTICATED",
+      error: "You have to sign in first to place an order.",
+    });
+    expect(verifyTurnstileMock).not.toHaveBeenCalled();
     expect(rpcMock).not.toHaveBeenCalled();
   });
 });

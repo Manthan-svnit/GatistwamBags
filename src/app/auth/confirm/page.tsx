@@ -33,6 +33,7 @@ async function ConfirmContent({
   const params = searchParams ? await searchParams : {};
   const tokenHash = readFirst(params.token_hash)?.trim();
   const type = parseConfirmType(readFirst(params.type));
+  const nextPath = readFirst(params.next)?.trim();
 
   if (!tokenHash || !type) {
     return (
@@ -69,7 +70,7 @@ async function ConfirmContent({
         </p>
       </div>
 
-      <ConfirmOtpForm tokenHash={tokenHash} type={type} />
+      <ConfirmOtpForm tokenHash={tokenHash} type={type} nextPath={nextPath} />
     </section>
   );
 }

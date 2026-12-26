@@ -132,5 +132,21 @@ describe("GET /auth/callback", () => {
     expect(exchangeFailRes.headers.get("location")).toBe(
       "http://localhost:3000/account?error=exchange_failed",
     );
+
+    cookieGetMock.mockImplementation((name) =>
+      name === "gtw_auth_next" ? { value: "/checkout" } : undefined,
+    );
+    exchangeCodeForSession.mockResolvedValue({ error: null });
+    const checkoutSignupRes = await GET(
+      new Request("http://localhost:3000/auth/callback?code=abc&type=signup"),
+    );
+    expect(checkoutSignupRes.headers.get("location")).toBe("http://localhost:3000/checkout");
+
+    const checkoutCancelRes = await GET(
+      new Request("http://localhost:3000/auth/callback?error=access_denied"),
+    );
+    expect(checkoutCancelRes.headers.get("location")).toBe(
+      "http://localhost:3000/account?next=%2Fcheckout&error=access_denied",
+    );
   });
 });

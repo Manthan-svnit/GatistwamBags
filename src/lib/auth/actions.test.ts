@@ -237,4 +237,53 @@ describe("auth actions", () => {
     const res = await confirmEmailOtpAction({}, expiredFd);
     expect(res.error).toMatch(/invalid or has expired/i);
   });
+
+  it("preserves safe next=/checkout across signup confirmation and blocks /admin for signup", async () => {
+    headerGetMock.mockImplementation((name) =>
+      name === "origin" ? "http://localhost:3000" : null,
+    );
+    signUp.mockResolvedValueOnce({ data: { user: { id: "u-new" }, session: null }, error: null });
+
+    const { confirmEmailOtpAction, signUpCustomerAction } = await import("./actions");
+    const fd = new FormData();
+    fd.set("fullName", "Aditi Rao");
+    fd.set("email", "aditi@example.com");
+    fd.set("password", "strongpass123");
+    fd.set("next", "/checkout");
+    await signUpCustomerAction({}, fd);
+
+    expect(signUp).toHaveBeenCalledWith({
+      email: "aditi@example.com",
+      password: "strongpass123",
+      options: {
+        data: { full_name: "Aditi Rao", post_confirm_next: "/checkout" },
+        emailRedirectTo: "http://localhost:3000/auth/callback",
+      },
+    });
+    expect(cookieSetMock).toHaveBeenCalledWith(
+      "gtw_auth_next",
+      "/checkout",
+      expect.objectContaining({ path: "/" }),
+    );
+
+    verifyOtp.mockResolvedValueOnce({
+      data: { user: { user_metadata: { post_confirm_next: "/checkout" } } },
+      error: null,
+    });
+    const confirmFd = new FormData();
+    confirmFd.set("token_hash", "hash_chk");
+    confirmFd.set("type", "signup");
+    await expect(confirmEmailOtpAction({}, confirmFd)).rejects.toThrow("NEXT_REDIRECT:/checkout");
+
+    verifyOtp.mockResolvedValueOnce({
+      data: { user: { user_metadata: { post_confirm_next: "/admin" } } },
+      error: null,
+    });
+    const adminBlockedFd = new FormData();
+    adminBlockedFd.set("token_hash", "hash_adm");
+    adminBlockedFd.set("type", "signup");
+    await expect(confirmEmailOtpAction({}, adminBlockedFd)).rejects.toThrow(
+      "NEXT_REDIRECT:/account?message=email_confirmed",
+    );
+  });
 });

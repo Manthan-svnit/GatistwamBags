@@ -7,12 +7,20 @@ import { createSupabaseRouteClient } from "@/lib/auth/supabase-server";
 
 function redirectClearingNext(target: URL): NextResponse {
   const response = NextResponse.redirect(target);
+  const secure = target.protocol === "https:";
+  response.cookies.set(AUTH_NEXT_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+    secure,
+  });
   response.cookies.set(AUTH_NEXT_COOKIE, "", {
     httpOnly: true,
     sameSite: "lax",
     path: "/auth/callback",
     maxAge: 0,
-    secure: target.protocol === "https:",
+    secure,
   });
   return response;
 }
@@ -29,15 +37,20 @@ export async function GET(request: Request) {
   const fallbackDest = type === "recovery" ? "/account/reset-password" : "/admin";
   const safeNext = getSafeRedirectPath(rawNext, fallbackDest);
   const isAdminDest = safeNext === "/admin" || safeNext.startsWith("/admin/");
-  const errorBase = isAdminDest ? "/admin/login" : "/account";
+  const errorBase = isAdminDest
+    ? "/admin/login"
+    : safeNext !== "/account" && safeNext !== "/account/reset-password"
+      ? `/account?next=${encodeURIComponent(safeNext)}`
+      : "/account";
+  const errorSep = errorBase.includes("?") ? "&" : "?";
 
   if (oauthError) {
     const errorCode = oauthError === "access_denied" ? "access_denied" : "oauth_failed";
-    return redirectClearingNext(new URL(`${errorBase}?error=${errorCode}`, origin));
+    return redirectClearingNext(new URL(`${errorBase}${errorSep}error=${errorCode}`, origin));
   }
 
   if (!code) {
-    return redirectClearingNext(new URL(`${errorBase}?error=oauth_failed`, origin));
+    return redirectClearingNext(new URL(`${errorBase}${errorSep}error=oauth_failed`, origin));
   }
 
   const supabase = await createSupabaseRouteClient();
@@ -45,7 +58,7 @@ export async function GET(request: Request) {
 
   if (error) {
     console.error("OAuth code exchange failed:", error.message);
-    return redirectClearingNext(new URL(`${errorBase}?error=exchange_failed`, origin));
+    return redirectClearingNext(new URL(`${errorBase}${errorSep}error=exchange_failed`, origin));
   }
 
   if (type === "recovery" || safeNext === "/account/reset-password") {

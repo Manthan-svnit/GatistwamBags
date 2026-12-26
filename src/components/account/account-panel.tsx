@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { MessageCircle } from "lucide-react";
 import { CustomerAuthForm } from "@/components/account/customer-auth-form";
 import { CustomerOrdersList } from "@/components/account/customer-orders-list";
@@ -9,6 +10,7 @@ import {
   getCurrentCustomerOrders,
   getCurrentUserProfile,
 } from "@/lib/auth/require-admin";
+import { getSafeRedirectPath } from "@/lib/auth/safe-redirect";
 import { env } from "@/lib/env";
 
 export interface AccountPanelProps {
@@ -49,7 +51,14 @@ export async function AccountPanel({ searchParams }: AccountPanelProps) {
   const params = searchParams ? await searchParams : {};
   const errorParam = readFirst(params.error);
   const messageParam = readFirst(params.message);
+  const rawNext = getSafeRedirectPath(readFirst(params.next), "/account");
+  const safeNext = rawNext === "/admin" || rawNext.startsWith("/admin/") ? "/account" : rawNext;
+
   const session = await getCurrentAccountSession();
+  if (session.user && safeNext !== "/account") {
+    redirect(safeNext);
+  }
+
   const [profile, orders] = session.user
     ? await Promise.all([
         getCurrentUserProfile(session.user.userId, session.user.fullName),
@@ -64,6 +73,7 @@ export async function AccountPanel({ searchParams }: AccountPanelProps) {
 
   const initialError = getErrorCopy(errorParam);
   const initialMessage = getMessageCopy(messageParam);
+  const needsCheckoutSignIn = !session.user && safeNext === "/checkout";
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
@@ -88,7 +98,17 @@ export async function AccountPanel({ searchParams }: AccountPanelProps) {
             </p>
           </div>
 
-          <CustomerAuthForm initialError={initialError} initialMessage={initialMessage} />
+          {needsCheckoutSignIn && (
+            <p className="rounded-md border border-border bg-secondary px-3.5 py-2.5 text-center text-sm font-medium text-foreground">
+              You have to sign in first to place an order.
+            </p>
+          )}
+
+          <CustomerAuthForm
+            nextPath={safeNext}
+            initialError={initialError}
+            initialMessage={initialMessage}
+          />
         </section>
       )}
 

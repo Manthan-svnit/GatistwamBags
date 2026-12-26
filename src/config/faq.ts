@@ -25,7 +25,7 @@ export const faqGroups: FaqGroup[] = [
         id: "how-to-order",
         question: "How do I place an order?",
         answer:
-          "Browse our collections, pick your preferred colour or size, add items to your cart, and submit your delivery details at checkout. Our team will contact you to confirm the order and arrange payment.",
+          "Browse our collections, pick your preferred colour or size, and add items to your cart anytime. You will need to sign in or create an account before checking out and placing your order. After you submit your delivery details, our team will contact you to confirm the order and arrange payment.",
       },
       {
         id: "payment-methods",

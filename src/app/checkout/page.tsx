@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { CheckoutClient, type CheckoutPrefill } from "@/components/checkout/checkout-client";
 import { ListingContainer } from "@/components/layout/listing-container";
 import { PageHeader } from "@/components/layout/page-header";
@@ -29,29 +30,30 @@ const EMPTY_PREFILL: CheckoutPrefill = {
 export default async function CheckoutPage() {
   const isSupabaseMode = readCatalogSource() === "supabase";
   const checkoutEnabled = isCheckoutEnabled();
-  const settings = await getSiteSettings();
+  const hasSupabaseEnv = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
 
   let prefill: CheckoutPrefill = { ...EMPTY_PREFILL };
-  let isSignedIn = false;
 
-  if (isSupabaseMode) {
+  if (isSupabaseMode || hasSupabaseEnv) {
     const session = await getCurrentAccountSession();
-    if (session.user) {
-      isSignedIn = true;
-      const profile = await getCurrentUserProfile(session.user.userId, session.user.fullName);
-      prefill = {
-        name: profile.fullName,
-        email: session.user.email,
-        phone: profile.phone ?? "",
-        addressLine1: profile.addressLine1 ?? "",
-        addressLine2: profile.addressLine2 ?? "",
-        city: profile.city ?? "",
-        state: profile.state ?? "",
-        pinCode: profile.pinCode ?? "",
-      };
+    if (!session.user) {
+      redirect("/account?next=/checkout");
     }
+
+    const profile = await getCurrentUserProfile(session.user.userId, session.user.fullName);
+    prefill = {
+      name: profile.fullName,
+      email: session.user.email,
+      phone: profile.phone ?? "",
+      addressLine1: profile.addressLine1 ?? "",
+      addressLine2: profile.addressLine2 ?? "",
+      city: profile.city ?? "",
+      state: profile.state ?? "",
+      pinCode: profile.pinCode ?? "",
+    };
   }
 
+  const settings = await getSiteSettings();
   const turnstileSiteKey =
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
     env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
@@ -75,7 +77,6 @@ export default async function CheckoutPage() {
           shippingFeePaise={settings.shippingFeePaise}
           checkoutEnabled={checkoutEnabled}
           isSupabaseMode={isSupabaseMode}
-          isSignedIn={isSignedIn}
           turnstileSiteKey={turnstileSiteKey}
         />
       </ListingContainer>

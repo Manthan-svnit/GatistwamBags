@@ -320,7 +320,7 @@ export function buildPolicies(details: PolicySiteDetails = defaultPolicyDetails)
         id: "orders-acceptance",
         heading: "Orders and acceptance",
         paragraphs: [
-          "An order confirmation acknowledges receipt of your request. We reserve the right to cancel orders due to stock unavailability, pricing errors, or suspected fraud, with a full refund if payment was captured.",
+          "You can browse products and add items to your cart without signing in, but you must be signed in to your account to check out and place an order. An order confirmation acknowledges receipt of your request. We reserve the right to cancel orders due to stock unavailability, pricing errors, or suspected fraud, with a full refund if payment was captured.",
         ],
       },
       {

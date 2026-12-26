@@ -43,15 +43,18 @@ const resetPasswordSchema = z
 const confirmOtpSchema = z.object({
   token_hash: z.string().trim().min(1, "Missing verification token.").max(512),
   type: z.enum(["signup", "email", "recovery"]),
+  next: z.string().optional(),
 });
 
 export async function confirmEmailOtpAction(
   _prevState: LoginActionState,
   formData: FormData,
 ): Promise<LoginActionState> {
+  const nextField = formData.get("next");
   const parsed = confirmOtpSchema.safeParse({
     token_hash: formData.get("token_hash"),
     type: formData.get("type"),
+    next: typeof nextField === "string" ? nextField : undefined,
   });
 
   if (!parsed.success) {
@@ -59,7 +62,7 @@ export async function confirmEmailOtpAction(
   }
 
   const supabase = await createSupabaseRouteClient();
-  const { error } = await supabase.auth.verifyOtp({
+  const { data: otpData, error } = await supabase.auth.verifyOtp({
     token_hash: parsed.data.token_hash,
     type: parsed.data.type,
   });
@@ -72,7 +75,33 @@ export async function confirmEmailOtpAction(
     redirect("/account/reset-password");
   }
 
-  redirect("/account?message=email_confirmed");
+  const cookieStore = await cookies();
+  const metadataNext =
+    typeof otpData?.user?.user_metadata?.post_confirm_next === "string"
+      ? otpData.user.user_metadata.post_confirm_next
+      : undefined;
+  const rawNext = parsed.data.next || cookieStore.get(AUTH_NEXT_COOKIE)?.value || metadataNext;
+  const safeCandidate = getSafeRedirectPath(rawNext, "/account");
+  const isAdminDest = safeCandidate === "/admin" || safeCandidate.startsWith("/admin/");
+  const safeNext = isAdminDest ? "/account" : safeCandidate;
+
+  cookieStore.set(AUTH_NEXT_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  cookieStore.set(AUTH_NEXT_COOKIE, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/auth/callback",
+    maxAge: 0,
+  });
+
+  if (safeNext === "/account") {
+    redirect("/account?message=email_confirmed");
+  }
+  redirect(safeNext);
 }
 
 export async function signInWithPasswordAction(
@@ -127,6 +156,7 @@ export async function signUpCustomerAction(
   _prevState: LoginActionState,
   formData: FormData,
 ): Promise<LoginActionState> {
+  const nextField = formData.get("next");
   const parsed = customerSignUpSchema.safeParse({
     fullName: formData.get("fullName"),
     email: formData.get("email"),
@@ -139,15 +169,20 @@ export async function signUpCustomerAction(
     };
   }
 
+  const rawNext = typeof nextField === "string" ? nextField : undefined;
+  const safeCandidate = getSafeRedirectPath(rawNext, "/account");
+  const safeNext =
+    safeCandidate === "/admin" || safeCandidate.startsWith("/admin/") ? "/account" : safeCandidate;
+
   const headerStore = await headers();
   const origin = resolveOAuthOrigin(headerStore, getSiteUrl());
   const callbackUrl = `${origin}/auth/callback`;
 
   const cookieStore = await cookies();
-  cookieStore.set(AUTH_NEXT_COOKIE, "/account", {
+  cookieStore.set(AUTH_NEXT_COOKIE, safeNext, {
     httpOnly: true,
     sameSite: "lax",
-    path: "/auth/callback",
+    path: "/",
     maxAge: 600,
     secure: origin.startsWith("https://"),
   });
@@ -157,7 +192,10 @@ export async function signUpCustomerAction(
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      data: { full_name: parsed.data.fullName },
+      data: {
+        full_name: parsed.data.fullName,
+        ...(safeNext !== "/account" ? { post_confirm_next: safeNext } : {}),
+      },
       emailRedirectTo: callbackUrl,
     },
   });
@@ -167,7 +205,7 @@ export async function signUpCustomerAction(
   }
 
   if (data.session) {
-    redirect("/account");
+    redirect(safeNext);
   }
 
   return {
@@ -253,7 +291,13 @@ export async function signInWithGoogleAction(formData: FormData): Promise<void> 
   const nextField = formData.get("next");
   const rawNext = typeof nextField === "string" ? nextField : undefined;
   const safeNext = getSafeRedirectPath(rawNext, "/admin");
-  const errorBase = safeNext === "/account" ? "/account" : "/admin/login";
+  const isAdminDest = safeNext === "/admin" || safeNext.startsWith("/admin/");
+  const errorBase = isAdminDest
+    ? "/admin/login"
+    : safeNext !== "/account"
+      ? `/account?next=${encodeURIComponent(safeNext)}`
+      : "/account";
+  const errorSep = errorBase.includes("?") ? "&" : "?";
 
   const headerStore = await headers();
   const origin = resolveOAuthOrigin(headerStore, getSiteUrl());
@@ -280,7 +324,7 @@ export async function signInWithGoogleAction(formData: FormData): Promise<void> 
     if (error) {
       console.error("Google OAuth initiation failed:", error.message);
     }
-    redirect(`${errorBase}?error=oauth_failed`);
+    redirect(`${errorBase}${errorSep}error=oauth_failed`);
   }
 
   redirect(data.url);

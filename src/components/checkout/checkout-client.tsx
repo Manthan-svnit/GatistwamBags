@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Info, ShoppingBag, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -35,7 +36,6 @@ export interface CheckoutClientProps {
   shippingFeePaise: number | null;
   checkoutEnabled: boolean;
   isSupabaseMode: boolean;
-  isSignedIn: boolean;
   turnstileSiteKey?: string | null;
 }
 
@@ -54,9 +54,9 @@ export function CheckoutClient({
   shippingFeePaise,
   checkoutEnabled,
   isSupabaseMode,
-  isSignedIn,
   turnstileSiteKey = null,
 }: CheckoutClientProps) {
+  const router = useRouter();
   const items = useCartItems();
   const { summary, isLoading, error: cartError, retry } = useCartSummary();
   const [isPending, startTransition] = React.useTransition();
@@ -130,6 +130,10 @@ export function CheckoutClient({
       });
 
       if (!result.ok || !result.order) {
+        if (result.code === "UNAUTHENTICATED") {
+          router.push("/account?next=/checkout");
+          return;
+        }
         setFormError(result.error ?? "Could not place your order. Please try again.");
         if (result.fieldErrors) setFieldErrors(result.fieldErrors);
         if (turnstileSiteKey) {
@@ -246,19 +250,6 @@ export function CheckoutClient({
           </p>
         </div>
       </div>
-
-      {!isSignedIn && (
-        <p className="text-sm text-muted-foreground">
-          Checking out as a guest.{" "}
-          <Link
-            href="/account"
-            className="font-medium text-primary underline underline-offset-4 hover:text-brand"
-          >
-            Sign in
-          </Link>{" "}
-          to prefill your saved address.
-        </p>
-      )}
 
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">

@@ -8,11 +8,12 @@ import { confirmEmailOtpAction, type LoginActionState } from "@/lib/auth/actions
 export interface ConfirmOtpFormProps {
   tokenHash: string;
   type: "signup" | "email" | "recovery";
+  nextPath?: string;
 }
 
 const initialState: LoginActionState = {};
 
-export function ConfirmOtpForm({ tokenHash, type }: ConfirmOtpFormProps) {
+export function ConfirmOtpForm({ tokenHash, type, nextPath }: ConfirmOtpFormProps) {
   const [state, formAction, isPending] = React.useActionState(confirmEmailOtpAction, initialState);
   const isRecovery = type === "recovery";
 
@@ -20,6 +21,7 @@ export function ConfirmOtpForm({ tokenHash, type }: ConfirmOtpFormProps) {
     <form action={formAction} className="space-y-4">
       <input type="hidden" name="token_hash" value={tokenHash} />
       <input type="hidden" name="type" value={type} />
+      {nextPath && <input type="hidden" name="next" value={nextPath} />}
 
       {state.error && (
         <div

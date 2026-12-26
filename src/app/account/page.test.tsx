@@ -15,8 +15,13 @@ const getCurrentUserProfile = vi.fn<
 >();
 const getCurrentCustomerOrders = vi.fn<(userId: string) => Promise<CustomerOrderSummary[]>>();
 
+const redirectMock = vi.fn((url: string) => {
+  throw new Error(`NEXT_REDIRECT:${url}`);
+});
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }),
+  redirect: (url: string) => redirectMock(url),
 }));
 
 vi.mock("@/lib/auth/require-admin", () => ({
@@ -167,5 +172,33 @@ describe("account pages", () => {
     expect(screen.getByLabelText("Confirm new password")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Update password" })).toBeInTheDocument();
     expectBasicA11y(reset.container);
+  });
+
+  it("shows inline checkout sign-in notice, propagates safe next=/checkout, and blocks unsafe next values", async () => {
+    getCurrentAccountSession.mockResolvedValue({ user: null, admin: null });
+
+    const { container } = render(
+      await AccountPanel({ searchParams: Promise.resolve({ next: "/checkout" }) }),
+    );
+    expect(screen.getByText("You have to sign in first to place an order.")).toBeInTheDocument();
+    const hiddenNexts = Array.from(container.querySelectorAll('input[name="next"]'));
+    expect(hiddenNexts.length).toBeGreaterThanOrEqual(2);
+    for (const input of hiddenNexts) {
+      expect(input).toHaveValue("/checkout");
+    }
+
+    const unsafe = render(
+      await AccountPanel({ searchParams: Promise.resolve({ next: "https://evil.com" }) }),
+    );
+    expect(unsafe.container.querySelector('input[name="next"]')).toHaveValue("/account");
+    unsafe.unmount();
+
+    getCurrentAccountSession.mockResolvedValue({
+      user: { userId: "u-shopper", email: "aditi@example.com", fullName: "Aditi" },
+      admin: null,
+    });
+    await expect(
+      AccountPanel({ searchParams: Promise.resolve({ next: "/checkout" }) }),
+    ).rejects.toThrow("NEXT_REDIRECT:/checkout");
   });
 });

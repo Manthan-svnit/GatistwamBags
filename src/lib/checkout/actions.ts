@@ -15,6 +15,7 @@ import { verifyTurnstileToken } from "./turnstile";
 
 export interface PlaceOrderResult {
   ok: boolean;
+  code?: "UNAUTHENTICATED";
   order?: OrderConfirmation;
   error?: string;
   fieldErrors?: Record<string, string>;
@@ -32,6 +33,17 @@ export async function placePendingOrderAction(rawInput: unknown): Promise<PlaceO
     return {
       ok: false,
       error: "Checkout requires Supabase catalog mode to verify live prices and shipping.",
+    };
+  }
+
+  // Require an authenticated session BEFORE validating Turnstile or creating an order.
+  const supabase = await createSupabaseRouteClient();
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return {
+      ok: false,
+      code: "UNAUTHENTICATED",
+      error: "You have to sign in first to place an order.",
     };
   }
 
@@ -74,7 +86,6 @@ export async function placePendingOrderAction(rawInput: unknown): Promise<PlaceO
     };
   }
 
-  const supabase = await createSupabaseRouteClient();
   const result = await createPendingOrderViaRpc(
     supabase as unknown as OrderRpcClient,
     parsed.data,

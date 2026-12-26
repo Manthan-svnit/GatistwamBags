@@ -14,13 +14,18 @@ import {
 } from "@/lib/auth/actions";
 
 export interface CustomerAuthFormProps {
+  nextPath?: string;
   initialError?: string;
   initialMessage?: string;
 }
 
 const initialState: LoginActionState = {};
 
-export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthFormProps) {
+export function CustomerAuthForm({
+  nextPath = "/account",
+  initialError,
+  initialMessage,
+}: CustomerAuthFormProps) {
   const [mode, setMode] = React.useState<"signin" | "signup">("signin");
   const signinTabRef = React.useRef<HTMLButtonElement>(null);
   const signupTabRef = React.useRef<HTMLButtonElement>(null);
@@ -119,7 +124,7 @@ export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthF
       )}
 
       <form action={signInWithGoogleAction}>
-        <input type="hidden" name="next" value="/account" />
+        <input type="hidden" name="next" value={nextPath} />
         <Button type="submit" variant="outline" className="w-full">
           Continue with Google
         </Button>
@@ -140,7 +145,7 @@ export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthF
           aria-labelledby="account-tab-signin"
         >
           <form action={loginAction} className="space-y-4">
-          <input type="hidden" name="next" value="/account" />
+          <input type="hidden" name="next" value={nextPath} />
 
           <FormField label="Email address" htmlFor="account-signin-email">
             {(props) => (
@@ -188,6 +193,7 @@ export function CustomerAuthForm({ initialError, initialMessage }: CustomerAuthF
           aria-labelledby="account-tab-signup"
         >
           <form action={signUpAction} className="space-y-4">
+            <input type="hidden" name="next" value={nextPath} />
             <FormField label="Full name" htmlFor="account-signup-name">
               {(props) => (
                 <Input
